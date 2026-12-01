@@ -4,15 +4,34 @@
  *
  *     bun run scripts/float-preview.ts
  *
- * Port de `PlumbDemo.kt` pour le niveau — un téléphone qu'on redresse, une
- * bulle qui se pose dans la couronne, et qui repart — suivi d'un tour de
- * boussole complet à un rythme choisi pour la vignette et non pour le hub de
- * l'app : à 9°/s comme sur l'appareil, le tour prendrait quarante secondes.
+ * Les quatre modes à la suite, dans l'ordre de l'appui long :
  *
- * Les deux appareils rejouent la même scène : `render.ts` bascule seul sur
- * son rendu compact (couronne en losanges, boussole à répères et lettre
- * centrale) selon `device.id`, il n'y a rien de plus à écrire ici pour le
- * (4a) Pro.
+ * 1. Port de `PlumbDemo.kt` pour le niveau — un téléphone qu'on redresse, une
+ *    bulle qui se pose dans la couronne, et qui repart.
+ * 2. Un tour de boussole complet à un rythme choisi pour la vignette et non
+ *    pour le hub de l'app : à 9°/s comme sur l'appareil, le tour prendrait
+ *    quarante secondes.
+ * 3. Port de `GForceDemo.kt` pour la bille du G-Meter : un tour de circuit,
+ *    freinages dégressifs et virages qui se recouvrent plutôt qu'une arche
+ *    isolée par axe. Seize secondes.
+ * 4. Les pics de ce tour. Le (3) les affiche d'un coup, dans les quatre
+ *    coins, tenus quatre secondes — le temps de les lire, comme un appui long
+ *    sur l'appareil laisserait le temps de le faire. Le (4a) Pro les fait
+ *    défiler un par un (voir `compact` dans `gforceRender.ts`) ; la boucle y
+ *    tient donc un cycle complet — `PEAK_PER * 4` — pour montrer les quatre
+ *    avant de reboucler.
+ *
+ * Les deux derniers viennent de l'ancien `scripts/gforce-preview.ts`, repris
+ * tels quels quand le G-Meter est devenu un mode de Float (19.11.2026) et
+ * supprimé avec lui : la boucle de Float s'arrêtait jusque-là après la
+ * boussole, et celle du G-Meter vivait dans un `gforce.json` à part. Les
+ * trames sont les mêmes, à la trame près, que les deux anciennes boucles mises
+ * bout à bout.
+ *
+ * Les deux appareils rejouent la même scène : `render.ts` et `gforceRender.ts`
+ * basculent seuls sur leur rendu compact (couronne en losanges, boussole à
+ * répères et lettre centrale, pics qui défilent) selon `device.id`, il n'y a
+ * rien de plus à écrire ici pour le (4a) Pro que la durée des pics.
  */
 
 import { mkdir, writeFile } from "node:fs/promises";
@@ -37,6 +56,7 @@ Bun.plugin({
 const { DEVICES } = await import("../src/lib/index");
 const { PlumbRenderer } = await import("../src/routes/float/lib/render");
 const { PlumbScale, RANGES, Heading } = await import("../src/routes/float/lib/engine");
+const { PEAK_PER } = await import("../src/routes/float/lib/gforceRender");
 
 const FPS = 25;
 const MS = Math.round(1000 / FPS);
@@ -88,6 +108,77 @@ function compassReadingAt(seconds: number) {
   };
 }
 
+/* --- G-Meter : un tour de circuit, puis ses pics --- */
+
+const RIDE_PERIOD = 16;
+
+/** `[début, fin, amplitude signée en g]` — voir `GForceDemo.kt`. */
+type Arc = [number, number, number];
+
+/**
+ * Freinage (positif) et accélération (négatif) : lancer, freinage dégressif
+ * du premier virage, remise de gaz, léger coup de frein pour la chicane,
+ * longue accélération, gros freinage de l'épingle, remise de gaz en sortie.
+ */
+const FRONT: Arc[] = [
+  [0.0, 0.09, -0.35],
+  [0.09, 0.2, 1.1],
+  [0.23, 0.33, -0.55],
+  [0.39, 0.44, 0.4],
+  [0.48, 0.52, 0.25],
+  [0.56, 0.71, -0.75],
+  [0.73, 0.87, 1.3],
+  [0.89, 0.98, -0.5],
+];
+
+/**
+ * Latéral : entrée du premier virage, léger contre-braquage en sortie,
+ * chicane gauche-droite franche, un appui avant l'épingle, l'épingle
+ * elle-même — qui recouvre la fin du gros freinage — puis la sortie.
+ */
+const RIGHT: Arc[] = [
+  [0.13, 0.29, 0.85],
+  [0.29, 0.35, -0.15],
+  [0.43, 0.49, -0.9],
+  [0.49, 0.55, 0.9],
+  [0.65, 0.75, 0.55],
+  [0.75, 0.91, -1.05],
+  [0.91, 0.98, 0.2],
+];
+
+function bump(phase: number, from: number, to: number): number {
+  if (phase < from || phase > to) return 0;
+  return Math.sin((Math.PI * (phase - from)) / (to - from));
+}
+
+function sumOf(arcs: Arc[], phase: number): number {
+  let v = 0;
+  for (const [from, to, amp] of arcs) v += amp * bump(phase, from, to);
+  return v;
+}
+
+function peakOf(arcs: Arc[], positive: boolean): number {
+  let best = 0;
+  for (const [, , amp] of arcs) if (positive ? amp > 0 : amp < 0) best = Math.max(best, Math.abs(amp));
+  return best;
+}
+
+function rideReadingAt(seconds: number) {
+  const phase = (seconds / RIDE_PERIOD) % 1;
+  return {
+    towardFront: sumOf(FRONT, phase),
+    towardRight: sumOf(RIGHT, phase),
+    hasFix: true,
+    front: peakOf(FRONT, true),
+    rear: peakOf(FRONT, false),
+    left: peakOf(RIGHT, false),
+    right: peakOf(RIGHT, true),
+  };
+}
+
+/** Une lecture de pose quelconque : le niveau et la boussole ne la regardent pas en G-Meter. */
+const NO_POSE = compassReadingAt(0);
+
 function toP(device: (typeof DEVICES)[number], values: Float32Array): number[] {
   return device.inside.map((i) => {
     const v = values[i];
@@ -120,6 +211,20 @@ for (const device of DEVICES) {
   for (let f = 0; f * (1 / FPS) < COMPASS_PERIOD; f++) {
     const t = f / FPS;
     push(toP(device, renderer.renderCompass(compassReadingAt(t), t)));
+  }
+
+  /* Le G-Meter passe par `render()` et non par un renderer à lui : c'est
+     `PlumbRenderer` qui délègue, comme sur la page. */
+  for (let f = 0; f * (1 / FPS) < RIDE_PERIOD; f++) {
+    push(toP(device, renderer.render(NO_POSE, rideReadingAt(f / FPS), "vif", range)));
+  }
+
+  const peaks = rideReadingAt(RIDE_PERIOD - 0.01);
+  /* Un cycle complet du défilement compact sur le (4a) Pro, quatre secondes
+     tenues sur le (3) — voir l'en-tête du fichier. */
+  const peaksFor = device.id === "phone4apro" ? PEAK_PER * 4 : 4;
+  for (let f = 0; f * (1 / FPS) < peaksFor; f++) {
+    push(toP(device, renderer.render(NO_POSE, peaks, "pics", range, f / FPS)));
   }
 
   const json = JSON.stringify({ v: 1, frames });

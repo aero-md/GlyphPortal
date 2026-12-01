@@ -16,19 +16,19 @@ aucune donnée ne sort du navigateur.
 src/lib/             le noyau, sous l'alias $lib
   matrix/            géométrie, calibrage, rendu au pixel, Grid, polices,
                      Preview, PreviewPane, ToyPreview, design & lottie
-  ui/                Shell, Card, Seg, Slider, ThemeToggle, thème
+  ui/                Shell, SwitchCard, ToyMenu, RenderCard, Card, Seg, thème
   i18n/              les cinq langues, un JSON chacune, et le sélecteur
   app.css            jetons de thème, trame de fond, étages typographiques
 
 src/routes/
   +layout.svelte     la feuille de style, montée une fois
   +layout.ts         pré-rendu, pas de SSR, barre finale imposée
-  +page.svelte       le sommaire, servi à la racine du domaine
-  toys.ts            le catalogue : une entrée par tuile
+  +page.svelte       l'arrivée : téléphone éteint, liste des toys, aucun toy actif
+  toys.ts            le catalogue : une entrée par ligne du menu des toys
   glyphcast/         /glyphcast/   — image → Glyph Matrix
   sonoglyph/         /sonoglyph/   — spectre et VU-mètre, au micro
   glyphlapse/        /glyphlapse/  — le temps qui passe, décomposé
-  glyphslot/         /glyphslot/   — machine à sous
+  glyphslot/         /glyphslot/   — machine à sous, roulette, blackjack
 
 src/app.html         le `<head>` commun : polices, favicon, script de thème
 static/              favicon, worklet du micro, boucles des vignettes
@@ -65,9 +65,9 @@ résultat reste lisible.
 Une route se réduit donc à son moteur, ses réglages, et deux composants :
 
 ```svelte
-<Shell title="…" sub="…" {device} repo="…">
+<Shell title="…" sub="…" bind:device bind:mode repo="…">
   {#snippet preview()}
-    <PreviewPane {frame} bind:device bind:mode bind:style />
+    <PreviewPane {frame} bind:device {mode} />
   {/snippet}
   {#snippet rack()}
     <Card ref="01" title="…">…</Card>
@@ -75,9 +75,18 @@ Une route se réduit donc à son moteur, ses réglages, et deux composants :
 </Shell>
 ```
 
-`device` sert au pied de page, qui écrit de lui-même les caractéristiques de la
-matrice affichée — taille, plage de valeurs, rayon du masque, compte de LEDs —
-et suit donc le sélecteur d'appareil.
+`Shell` pose lui-même la carte **[00] « Rendu »** — appareil et style de
+préview, la même sur tous les toys — en tête du rack : les cartes d'une route
+commencent à [01]. `device` sert aussi au pied de page, qui écrit de lui-même
+les caractéristiques de la matrice affichée — taille, plage de valeurs, rayon
+du masque, compte de LEDs.
+
+Il n'y a ni sommaire ni barre de titre. La colonne de droite est coiffée d'une
+carte non numérotée (`SwitchCard`) : le nom du toy, ce qu'il fait, et le
+bouton qui déroule la liste des toys (`ToyMenu`) à la place des cartes — en
+colonne unique, en plein écran. On arrive sur un téléphone éteint, cette
+liste ouverte, aucun toy actif. Une route n'a rien à déclarer pour y
+figurer : c'est `toys.ts` qui la remplit.
 
 ## Développement
 
@@ -109,8 +118,8 @@ pré-rendu écrit `glyphcast/index.html` et non `glyphcast.html`.
 bun run build   # sort build/, prêt à servir tel quel
 ```
 
-Le site est un paquet de fichiers statiques : le sommaire à la racine, une route
-par sous-dossier, les assets hachés sous `/_app/immutable/`. N'importe quel
+Le site est un paquet de fichiers statiques : la page d'arrivée à la racine,
+une route par sous-dossier, les assets hachés sous `/_app/immutable/`. N'importe quel
 serveur de fichiers convient, à deux conditions — servir l'`index.html` d'un
 dossier pour une URL à barre finale, et ne pas mettre les HTML en cache long,
 puisqu'ils portent les références vers des assets dont le nom change à chaque

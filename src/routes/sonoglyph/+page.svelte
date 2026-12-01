@@ -1,12 +1,11 @@
 <script lang="ts">
-  import { DEFAULT_DEVICE, frameOf, resolveDevice, type Device, type Frame, type LedStyle } from "$lib";
+  import { DEFAULT_DEVICE, frameOf, resolveDevice, type Device, type Frame } from "$lib";
   import { offFrame, onFrame } from "$lib/matrix/frames";
   import type { Dict } from "$lib/i18n";
   import { _, json } from "svelte-i18n";
   import Card from "$lib/ui/Card.svelte";
   import PreviewPane from "$lib/matrix/PreviewPane.svelte";
   import type { PreviewMode } from "$lib/matrix/Preview.svelte";
-  import RenderSeg from "$lib/ui/RenderSeg.svelte";
   import Seg from "$lib/ui/Seg.svelte";
   import Shell from "$lib/ui/Shell.svelte";
   import Slider from "$lib/ui/Slider.svelte";
@@ -42,7 +41,6 @@
   type Toy = SonoToy;
   let toy = $state<Toy>("aiguille");
   let mode = $state<PreviewMode>("phone");
-  let ledStyle = $state<LedStyle>("sharp");
 
   /* --- ce qui alimente la mesure --- */
   type SourceKind = "sim" | "mic";
@@ -172,7 +170,6 @@
     if (msg) flashTimer = setTimeout(() => (noticeFn = null), 2600);
   }
 
-  const action = $derived($_("sonoglyph.action.next"));
   /* `$json` et non `$_` : l'entrée porte un nom **et** une note, et les deux
      sont lues séparément par la carte. */
   const timbre = $derived(
@@ -190,6 +187,7 @@
   sub={$_("sonoglyph.sub")}
   stamp={VERSION}
   bind:device
+  bind:mode
   repo="https://github.com/aero-md/sonoglyph"
   {notice}
 >
@@ -198,18 +196,15 @@
       {frame}
       bind:device
       {mode}
-      style={ledStyle}
-      {action}
       onlongpress={longPress}
     />
   {/snippet}
 
   {#snippet rack()}
-    <!-- [00] parce que c'est ce qui vient avant tout le reste : le toy vient en
-         premier, c'est le seul réglage qui change ce qui tourne sur
-         l'appareil — les autres cartes ne changent que ce qui l'alimente. -->
-    <Card ref="00" title={$_("common.kind.toy")} stat="Haloglyph">
-      <RenderSeg bind:mode bind:style={ledStyle} />
+    <!-- [01], juste sous « Rendu » que pose `Shell` : le mode est le seul
+         réglage qui change ce qui tourne sur l'appareil — les autres cartes ne
+         changent que ce qui l'alimente. -->
+    <Card ref="01" title={$_("common.kind.toy")} stat="Haloglyph">
       <Seg
         label={$_("sonoglyph.toySeg")}
         bind:value={toy}
@@ -222,7 +217,7 @@
     </Card>
 
     <Card
-      ref="01"
+      ref="02"
       title={$_("sonoglyph.source.title")}
       stat={source === "mic" ? $_("sonoglyph.source.mic") : $_("sonoglyph.source.sim")}
       cta={source === "mic"}
@@ -240,7 +235,7 @@
     </Card>
 
     <Card
-      ref="02"
+      ref="03"
       title={$_("sonoglyph.sim.title")}
       stat={timbre.name}
       locked={source !== "sim"}

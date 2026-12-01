@@ -11,7 +11,6 @@
   import Card from "$lib/ui/Card.svelte";
   import PreviewPane from "$lib/matrix/PreviewPane.svelte";
   import type { PreviewMode } from "$lib/matrix/Preview.svelte";
-  import RenderSeg from "$lib/ui/RenderSeg.svelte";
   import Seg from "$lib/ui/Seg.svelte";
   import Shell from "$lib/ui/Shell.svelte";
   import Slider from "$lib/ui/Slider.svelte";
@@ -52,7 +51,11 @@
   let device = $state<Device>(resolveDevice());
   let params = $state<Params>({ ...DEFAULTS });
   let mode = $state<PreviewMode>("phone");
-  let ledStyle = $state<LedStyle>("sharp");
+  /* Le rendu des LED n'est plus réglable (Sharp seulement depuis le
+     28.11.2026, voir `RenderCard`). Gardé nommé ici parce que le PNG exporté
+     le prend en paramètre : le jour où Soft revient, c'est ici qu'il se
+     rebranche. */
+  const ledStyle: LedStyle = "sharp";
 
   /**
    * La trame relue d'un `.json`, affichée tant qu'aucune image n'est chargée.
@@ -69,9 +72,9 @@
    */
   let imported = $state<Frame | null>(null);
 
-  /* Deux canvas de travail distincts : le rendu courant et le rendu de
-     comparaison sont recalculés dans la même passe réactive, partager le
-     scratch ferait lire l'un les pixels de l'autre. */
+  /* Deux canvas de travail distincts : le rendu courant, et la sonde de
+     `autoLevels`, qui ne doit pas écrire dans celui du rendu affiché. Le
+     second servait aussi au rendu « brut » de l'A/B, retiré le 30.11.2026. */
   const scratchA = document.createElement("canvas");
   const scratchB = document.createElement("canvas");
 
@@ -88,17 +91,6 @@
         ? imported
         : emptyFrame(device),
   );
-
-  /* Rendu « brut » : même cadrage, tonalité au repos, sans dither. Ce que
-     donnerait l'image sans aucun réglage — la référence de l'A/B. */
-  const rawParams = $derived<Params>({
-    ...DEFAULTS,
-    zoom: params.zoom,
-    offsetX: params.offsetX,
-    offsetY: params.offsetY,
-    rotation: params.rotation,
-  });
-  const rawFrame = $derived<Frame>(convert(device, img, srcW, srcH, rawParams, scratchB));
 
   const hasImg = $derived(!!img);
 
@@ -263,6 +255,7 @@
   sub={$_("glyphcast.sub")}
   stamp={VERSION}
   bind:device
+  bind:mode
   repo="https://github.com/aero-md/GlyphPortal"
   {notice}
   {dragging}
@@ -273,7 +266,6 @@
       bind:device
       {mode}
       style={ledStyle}
-      compare={hasImg ? rawFrame : null}
     >
       <!-- Trois états, pas deux : sans source la matrice peut porter une trame
            relue d'un fichier, et lui coller « matrice éteinte » sous le nez
@@ -294,7 +286,9 @@
   {/snippet}
 
   {#snippet rack()}
-    <!-- tant qu'il n'y a rien à convertir, c'est la seule carte qui ait
+    <!-- [00] « Rendu » est posée par `Shell`.
+
+         Tant qu'il n'y a rien à convertir, c'est la seule carte qui ait
          quelque chose à faire : elle porte le jaune, tout le reste est éteint -->
     <Card
       ref="01"
@@ -316,7 +310,6 @@
         </label>
       </div>
       <p class="note">{$_("glyphcast.source.note")}</p>
-      <RenderSeg bind:mode bind:style={ledStyle} />
     </Card>
 
     <Card

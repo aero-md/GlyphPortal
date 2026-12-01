@@ -26,6 +26,12 @@
  *   strobe, bandeau défilant et feu d'artifice : sur un disque de 141 px il
  *   n'est plus lisible, et il triplerait la boucle. Il se mérite sur la préview
  *   interactive.
+ * - **puis un lancer de roulette**, le mode alternatif que donne l'appui long :
+ *   la bille sur la piste, la chute, trois rebonds, un rouge posé avec sa barre
+ *   pleine. Une vignette qui ne montrerait que la machine mentirait par
+ *   omission sur la moitié du toy. Les deux coupes franches de la boucle —
+ *   machine vers roulette, roulette vers machine — sont exactement ce que fait
+ *   l'appui long.
  */
 
 import { mkdir, writeFile } from "node:fs/promises";
@@ -60,13 +66,16 @@ Bun.plugin({
 
 const { DEFAULT_DEVICE } = await import("../src/lib/index");
 const { SlotRenderer } = await import("../src/routes/glyphslot/lib/render");
+const { RouletteRenderer } = await import("../src/routes/glyphslot/lib/roulette");
 const { RESULT_DUR, makePlan, offsetAt, targetOffset } = await import(
   "../src/routes/glyphslot/lib/slot"
 );
+const { W_IDLE, makeSpin } = await import("../src/routes/glyphslot/lib/wheel");
 type Plan = ReturnType<typeof makePlan>;
 
 const device = DEFAULT_DEVICE;
 const renderer = new SlotRenderer(device);
+const roulette = new RouletteRenderer(device);
 
 /**
  * Cadence de la boucle exportée.
@@ -143,10 +152,27 @@ function push(p: number[]): void {
   frames.push({ p, d: MS });
 }
 
-/* Position de départ : le tirage perdant, pour que la boucle se referme sans
-   raccord — la dernière image du tour gagnant enchaîne sur la première du tour
-   perdant, et les rouleaux y sont là où le tour précédent les a laissés. */
+/**
+ * Le lancer de roulette, après les deux tours de machine. Numéro écrit, et
+ * rebonds pilotés par une suite fixe pour la même raison que `TIRAGES` :
+ * `makeSpin` consomme un nombre pour le compte de rebonds (0,5 → 3), un pour la
+ * hauteur du premier, puis un par rebond.
+ */
+const LANCER = { result: 19, w0: 1.1, rnd: [0.5, 0.4, 0.3, 0.6, 0.2] };
+
+/** La machine au repos le temps de la lire, au retour de la roulette. */
+const ENTREE = 0.5;
+
+/** Le cylindre au repos avant que la bille parte, puis le numéro posé. */
+const ROULETTE_REPOS = 0.5;
+const ROULETTE_LECTURE = 1.4;
+
+/* Position de départ : le tirage gagnant, pour que la boucle se referme sans
+   raccord — on revient de la roulette sur la machine telle qu'on l'a quittée,
+   et les rouleaux repartent de là où le tour gagnant les a laissés. */
 let offsets = TIRAGES[TIRAGES.length - 1].syms.map((k, i) => targetOffset(i, k));
+
+for (let f = 0; f * (1 / FPS) < ENTREE; f++) push(toP(renderer.render(offsets, null)));
 
 for (const { syms, type } of TIRAGES) {
   const plans: Plan[] = offsets.map((o, i) => makePlan(i, o, syms[i], STOPS[i]));
@@ -174,6 +200,26 @@ for (const { syms, type } of TIRAGES) {
   for (let f = 0; f * (1 / FPS) < ENTRE_TOURS; f++) {
     push(toP(renderer.render(offsets, null)));
   }
+}
+
+/* L'appui long : la roulette. Le cylindre tourne au repos, puis la bille part
+   d'une secousse — sans `from`, puisqu'aucun numéro n'était affiché. */
+{
+  let w = LANCER.w0;
+  for (let f = 0; f * (1 / FPS) < ROULETTE_REPOS; f++) {
+    push(toP(roulette.idle(w)));
+    w += W_IDLE / FPS;
+  }
+  let i = 0;
+  const rnd = () => {
+    if (i >= LANCER.rnd.length) throw new Error(`suite épuisée à ${i}`);
+    return LANCER.rnd[i++];
+  };
+  const spin = makeSpin(LANCER.result, rnd, w);
+  for (let f = 0; f / FPS < spin.tShown; f++) push(toP(roulette.spin(spin, f / FPS, null)));
+  const shown = { result: spin.result, color: spin.color };
+  for (let f = 0; f * (1 / FPS) < ROULETTE_LECTURE; f++) push(toP(roulette.shown(shown)));
+  console.log(`roulette : ${spin.result} ${spin.color}, ${spin.hops.length} rebonds`);
 }
 
 /* La version de format identifie la matrice visée, pas une révision : 1 pour le

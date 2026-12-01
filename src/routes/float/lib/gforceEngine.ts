@@ -1,5 +1,13 @@
 /**
- * Port de `GForceEngine.kt` / `GForceScale.kt` / `GForceMode.kt` (Haloglyph).
+ * Port de `GForceEngine.kt` / `GForceScale.kt` (Haloglyph) — le moteur du
+ * G-Meter, deux derniers modes de Float.
+ *
+ * G-Meter (ex-G-Forces) a été un toy à part jusqu'au 19.11.2026 ; ses deux
+ * faces sont devenues les modes `vif` et `pics` de Float — voir `PlumbMode`
+ * dans `engine.ts`. Le moteur, lui, n'a pas bougé d'une ligne : il est
+ * seulement rangé ici, à côté de celui du niveau, comme côté Kotlin. Les deux
+ * moteurs restent séparés parce qu'ils ne lisent pas la même chose — la pose
+ * du téléphone d'un côté, la poussée de la voiture de l'autre.
  *
  * Le moteur Kotlin part de la gravité fusionnée et de l'accélération propre du
  * téléphone pour en déduire `towardFront`/`towardRight`, projetées sur le plan
@@ -89,12 +97,9 @@ export class GForceEngine {
   }
 }
 
-/** Port de `GForceMode.kt`. */
-export type GForceMode = "vif" | "pics";
-
-export function nextGForceMode(m: GForceMode): GForceMode {
-  return m === "vif" ? "pics" : "vif";
-}
+/* `GForceMode` et sa rotation vif ↔ pics ont disparu avec le toy séparé : les
+   deux faces sont des modes de Float, et c'est `nextPlumbMode` (`engine.ts`)
+   qui fait tourner les quatre. */
 
 /** Port de `GForceScale.kt` — le g qui colle la bille au cerne, et ses deux graduations. */
 export const FULL_SCALE = 1.5;

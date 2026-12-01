@@ -1,14 +1,20 @@
 /**
  * Port de `PlumbRenderer.kt` (Haloglyph) — niveau logarithmique et boussole à
- * quatre lettres.
+ * quatre lettres, plus les deux faces du G-Meter.
  *
  * Comme dans le kit du portail, `fromBack` vaut toujours vrai : la préview
  * regarde la matrice par-derrière, jamais le hublot d'écran d'accueil. Seule
  * l'abscisse est niée ; la rose ne se retourne pas — voir l'en-tête Kotlin.
+ *
+ * Les modes `vif` et `pics` ne sont pas dessinés ici : `render()` les passe
+ * à `GForceRenderer` (`gforceRender.ts`), gardé tel quel depuis la fusion du
+ * 19.11.2026 — même découpage que `FloatRenderer.kt`.
  */
 
 import { Grid, R3, discMap, type Device } from "$lib";
 import { Heading, PlumbScale, type PlumbMode, type PlumbRange, type PlumbReading } from "./engine";
+import type { GForceReading } from "./gforceEngine";
+import { GForceRenderer } from "./gforceRender";
 
 const BUBBLE = ["01110", "11111", "11111", "11111", "01110"];
 const BUBBLE_HALF = 2;
@@ -103,8 +109,11 @@ export class PlumbRenderer {
   private readonly gate: number;
   /** Port compact (4a) Pro — voir `bubble()` et `renderCompass()`. */
   private readonly compact: boolean;
+  /** Les deux faces du G-Meter — voir l'en-tête du fichier. */
+  private readonly gforce: GForceRenderer;
 
   constructor(private readonly device: Device) {
+    this.gforce = new GForceRenderer(device);
     this.grid = new Grid(device);
     this.cx = device.cx;
     this.cy = device.cy;
@@ -158,8 +167,23 @@ export class PlumbRenderer {
     return this.grid.g;
   }
 
-  render(reading: PlumbReading, mode: PlumbMode, range: PlumbRange): Float32Array {
-    return mode === "niveau" ? this.renderLevel(reading, range) : this.renderCompass(reading);
+  /**
+   * Une image du mode affiché. Les deux lectures sont toujours passées et le
+   * mode choisit celle qu'il dessine : `pose` pour le niveau et la boussole,
+   * `ride` pour le G-Meter. `t`, le temps d'animation écoulé, ne sert qu'au
+   * défilement compact des pics — voir `GForceRenderer.renderPeaks()`.
+   */
+  render(pose: PlumbReading, ride: GForceReading, mode: PlumbMode, range: PlumbRange, t = 0): Float32Array {
+    switch (mode) {
+      case "niveau":
+        return this.renderLevel(pose, range);
+      case "boussole":
+        return this.renderCompass(pose);
+      case "vif":
+        return this.gforce.renderLive(ride);
+      case "pics":
+        return this.gforce.renderPeaks(ride, t);
+    }
   }
 
   private tunnel(alongX: boolean): void {

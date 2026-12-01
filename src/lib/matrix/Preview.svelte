@@ -8,15 +8,17 @@
        est rendu à la largeur que porte le profil — elle est choisie par appareil
        pour que sa cellule tombe sur un entier confortable, et n'a donc rien à
        voir d'un appareil à l'autre.
-     - « grand » : le disque seul, réduit s'il le faut pour tenir en entier.
+     - « grand » : le disque seul sur un panneau de verre, réduit s'il le faut
+       pour tenir en entier.
 
      La géométrie n'est jamais passée en propriété : elle est lue dans
      `frame.device`. Une trame et son cadre ne peuvent donc pas se désaccorder
      pendant une bascule d'appareil. */
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { _ } from "svelte-i18n";
   import { DEVICES, previewBand, type Device, type Disc } from "./devices";
   import type { Frame } from "./frame";
+  import { decodePhoto, resamplePhoto } from "./photo";
   import { DISC_BG, paint, screenGrid, type PixelGrid, type LedStyle } from "./render";
 
   /* Colonne unique : la préview est épinglée en haut de l'écran et le rack
@@ -31,9 +33,10 @@
      regarde la forme de la fenêtre.
 
      - FLOOR : la largeur en dessous de laquelle la grille ne rentre plus, point.
-       550 px de colonne de préview, 25,6 de gouttière, les 300 px minimum du
-       rack et 76,8 de marges font 952,4. En dessous, la grille déborde au lieu
-       de passer en colonne. Arrondi à 960.
+       600 px de colonne de préview, 25,6 de gouttière, les 300 px minimum du
+       rack et 76,8 de marges font 1002,4. En dessous, la colonne de préview
+       rétrécit au lieu de passer en colonne unique — et la cellule du (3) avec.
+       Arrondi à 1010 (960 tant que la colonne faisait 550).
      - COMFY / LANDSCAPE : entre FLOOR et COMFY la grille rentre mais le rack
        descend sous ~430 px et ses libellés de curseur se cassent en deux
        lignes. On n'y bascule en colonne unique que si la fenêtre est **carrée
@@ -48,27 +51,24 @@
      court, épingler une bande de 40 % ne laisse rien au rack.
 
      Le CSS des deux fichiers double ces seuils — voir les media queries. */
-  const FLOOR = 960;
-  const COMFY = 1080;
+  const FLOOR = 1010;
+  const COMFY = 1130;
   const LANDSCAPE = 5 / 4;
 
   /** Durée d'appui à partir de laquelle le système déclenche « change ». */
   const LONG_PRESS_MS = 450;
 
+  /* Rembourrage du fond du mode grand, autour du disque, en px CSS — voir
+     `.plate`. Sur grand écran seulement : en colonne unique la bande
+     épinglée porte déjà son verre, le disque s'y pose sans second fond. */
+  const PAD = 28;
+
   type Props = {
     frame: Frame;
     mode?: PreviewMode;
     style?: LedStyle;
-    /** Rendu de comparaison affiché tant que le bouton est maintenu. */
-    compare?: Frame | null;
     /** Largeur disponible en px CSS, pour caler la grille du mode « grand ». */
     width?: number;
-    /**
-     * Libellé de ce que fera l'appui long sur le toy courant. Vide, la légende
-     * retombe sur « appui long » — le défaut ne peut pas être écrit dans la
-     * signature, il dépend de la langue et changerait donc en cours de vie.
-     */
-    action?: string;
     /** Reçoit l'appui long — la seule commande qu'un Glyph Toy reçoive. */
     onlongpress?: () => void;
     /** Les appareils entre lesquels l'app laisse basculer — pour le préchargement. */
@@ -85,19 +85,14 @@
     frame,
     mode = "phone",
     style = "sharp",
-    compare = null,
-    width = 550,
-    action = "",
+    width = 600,
     onlongpress,
     devices = DEVICES,
     buttonReachable = $bindable(true),
   }: Props = $props();
 
-  const actionText = $derived(action || $_("common.button.longPress"));
-
   let cvs = $state<HTMLCanvasElement>();
   let phoneEl = $state<HTMLElement>();
-  let held = $state(false);
   let dpr = $state(1);
   let vw = $state(1440);
   let vh = $state(900);
@@ -151,13 +146,22 @@
      70 px à chaque aller-retour, et la page entière se réorganisait sous le
      doigt pour un réglage qui ne concerne que la préview.
 
-     C'est le **mode téléphone** qui donne la référence, parce que c'est le seul
-     des deux qui ait une géométrie à respecter : la bande se dérive du bas du
-     disque sur la photo du dos (`previewBand`), avec ce qu'il faut de marge pour
-     que le fondu de rognage tombe sous les LEDs et non dessus. Le mode grand n'a
-     rien d'équivalent à faire valoir — il prendrait toute la place qu'on lui
-     laisse — donc c'est lui qui s'aligne. */
-  const band = $derived(Math.min(Math.round(size * previewBand(dev)), cap));
+     **Ni de l'appareil** (28.11.2026). Elle se dérivait du bas du disque sur
+     la photo du dos de l'appareil **affiché** (`previewBand`) : le (4a) Pro,
+     disque plus grand et plus bas, avait une bande d'un quart plus haute. Le
+     mode grand, plafonné par la bande, montrait donc sur le (3) un disque
+     d'un quart plus petit que sur le (4a) Pro — 162 contre 205 px sur un
+     téléphone de 360. On prend maintenant la plus haute des deux : le mode
+     grand a la même taille sur les deux appareils, et basculer d'appareil ne
+     fait plus sauter le rack non plus. Le prix : en mode téléphone, le (3)
+     montre un peu plus de son dos sous le hublot. Le fondu de rognage tombe
+     toujours sous les LEDs. */
+  const band = $derived(
+    Math.min(
+      Math.round(Math.max(...DEVICES.map((d) => Math.min(d.frameWidth, width) * previewBand(d)))),
+      cap,
+    ),
+  );
 
   /* Le disque seul **doit tenir en entier**, quitte à réduire : le rogner ferait
      perdre des LEDs, et une matrice amputée ne dit plus ce qu'elle contient.
@@ -173,9 +177,20 @@
 
      La perte de netteté que ça coûte est acceptée ici — les cellules du mode
      grand sont trois à six fois plus grosses que sur le téléphone, un pixel
-     d'arrondi s'y voit beaucoup moins. */
+     d'arrondi s'y voit beaucoup moins.
+
+     Sur grand écran le disque est posé sur un fond carré (`.plate`), calé en
+     haut de la colonne : `PAD` de chaque côté sont pris sur la place offerte.
+     Le cadre (`.stage.big`), lui, transparent, grandit sur toute la colonne
+     au lieu de coller au fond, donc `stageH` est la hauteur disponible et non
+     celle du disque — le disque regrandit quand la fenêtre s'agrandit, au
+     lieu de rester bloqué sur sa dernière taille. */
+  const pad = $derived(narrow ? 0 : PAD);
   const discSize = $derived(
-    Math.min(width, narrow ? band : Infinity, stageH > 0 ? stageH : Infinity),
+    Math.max(
+      0,
+      Math.min(width, narrow ? band : Infinity, stageH > 0 ? stageH : Infinity) - 2 * pad,
+    ),
   );
 
   /* Les deux modes ne diffèrent que par le diamètre offert au disque : celui
@@ -193,15 +208,29 @@
       : screenGrid(dev, discSize, dpr, true),
   );
 
+  /* Diamètre du disque **dessiné** en mode grand : toute la place offerte,
+     ramenée au pixel physique — et non `grid.discCss`, le diamètre que la
+     grille aurait avec son cerne nominal.
+
+     La grille est un nombre entier de cellules (28 de large sur un (3), cerne
+     compris, 16 sur un (4a) Pro) : arrondie à la cellule, elle perdait jusqu'à
+     une cellule entière, soit un disque jusqu'à 14 % plus petit sur le (3)
+     que sur le (4a) Pro pour la même place. Le disque noir prend maintenant
+     la place exacte sur les deux appareils, le champ de LEDs y est centré, et
+     c'est le cerne qui absorbe l'arrondi — il ne descend jamais sous sa
+     consigne, `screenGrid` ne rend pas de grille plus grande que `discSize`. */
+  const bigDisc = $derived(Math.max(grid.discCss, Math.floor(discSize * dpr) / dpr));
+
   /* Si la préview ne rentre pas en hauteur, le cadre la rogne **par le bas**
      plutôt que de la réduire ou de rendre la page défilante. Le disque est dans
      le haut de l'appareil : ce qu'on perd, c'est le Glyph Button et le bas du
      dos, décoratifs. D'où l'alignement en haut du cadre — un centrage rognerait
      des deux côtés et mangerait la matrice. */
-  const naturalH = $derived(mode === "phone" ? size / dev.aspect : grid.discCss);
-  /* deux pixels de mou : les deux hauteurs s'égalisent pile quand ça rentre, et
-     l'arrondi à l'entier ferait apparaître le fondu sur un cheveu */
-  const clipped = $derived(stageH > 0 && naturalH - stageH > 2);
+  /* Le rognage ne concerne que le téléphone : le disque du mode grand est
+     toujours réduit pour tenir entier, et son fond remplit la colonne. Deux
+     pixels de mou : les deux hauteurs s'égalisent pile quand ça rentre, et
+     l'arrondi à l'entier ferait apparaître le fondu sur un cheveu. */
+  const clipped = $derived(mode === "phone" && stageH > 0 && size / dev.aspect - stageH > 2);
 
   /**
    * Le Glyph Button est-il **atteignable** ?
@@ -231,20 +260,17 @@
     if (ok !== buttonReachable) buttonReachable = ok;
   });
 
-  /* La légende se pose à gauche du Glyph Button : le seul appareil qui en porte
-     un l'a à droite du dos. La cote vient du profil et non du CSS ; le jour où
-     l'un le porte à gauche, ça se règle ici. */
-  const hintX = $derived(dev.button ? dev.button.left - dev.button.pct / 2 - 0.02 : 0);
-
   /* Position à l'écran de **l'ancre** — la boîte qui porte le cadre, et qui ne
      porte jamais la correction sous-pixel. Relue à chaque changement de taille
-     ou de mode. */
+     ou de mode — et de hauteur du cadre, qui centre le disque du mode grand. */
   $effect(() => {
     void size;
     void mode;
     void vw;
     void vh;
     void grid;
+    void bigDisc;
+    void stageH;
     if (!phoneEl) return;
     const r = phoneEl.getBoundingClientRect();
     phoneX = r.left;
@@ -307,14 +333,14 @@
     gridSnap(
       mode === "phone"
         ? dev.disc.left * size - grid.cssSize / 2
-        : (grid.discCss - grid.cssSize) / 2,
+        : (bigDisc - grid.cssSize) / 2,
     ),
   );
   const matrixY = $derived(
     gridSnap(
       mode === "phone"
         ? dev.disc.top * frameH - grid.cssSize / 2
-        : (grid.discCss - grid.cssSize) / 2,
+        : (bigDisc - grid.cssSize) / 2,
     ),
   );
 
@@ -325,89 +351,107 @@
     const ctx = cvs.getContext("2d");
     // LEDs agrandies en mode grand seulement : le mode téléphone garde les
     // proportions relevées sur la photo
-    if (ctx)
-      paint(ctx, held && compare ? compare : frame, g, { style, grand: mode === "large" });
+    if (ctx) paint(ctx, frame, g, { style, grand: mode === "large" });
+  });
+
+  /* --- la photo du dos, réduite par nos soins ---
+
+     Réduite par le navigateur, elle sortait crénelée — voir `photo.ts`. Quand
+     elle doit être réduite (largeur affichée en px physiques sous sa largeur
+     native), elle est rééchantillonnée ici et posée dans un canvas en 1:1 ;
+     l'`<img>` reste dessous, pour le texte de remplacement, le tout premier
+     affichage et l'agrandissement, qu'elle fait très bien seule.
+
+     `drawn` dit ce que porte le canvas, **élément compris** : le canvas est
+     recréé à chaque retour du mode grand, et un canvas neuf est vide. Tant
+     que ce qu'il porte ne correspond pas exactement à l'appareil, à la taille
+     et à l'élément affichés, il est caché et l'`<img>` reprend la main —
+     jamais le dos d'un autre appareil, ni un trou. */
+  let photoCvs = $state<HTMLCanvasElement>();
+  let drawn = $state<{
+    cvs: HTMLCanvasElement;
+    src: string;
+    target: number;
+    w: number;
+    h: number;
+  } | null>(null);
+  /** Largeur du dos en pixels physiques. */
+  const target = $derived(size * dpr);
+  const photoOk = $derived(
+    mode === "phone" &&
+      !!drawn &&
+      drawn.cvs === photoCvs &&
+      drawn.src === dev.photo.src &&
+      drawn.target === target,
+  );
+
+  $effect(() => {
+    const src = dev.photo.src;
+    const t = target;
+    const k = dpr;
+    const cvs = photoCvs;
+    if (mode !== "phone" || !cvs) return;
+    /* Même photo, même canvas, autre taille : c'est un redimensionnement de
+       fenêtre, on attend qu'il se termine plutôt que de recalculer à chaque
+       pixel. L'`<img>` assure l'intérim. */
+    const wait = untrack(() => drawn?.cvs === cvs && drawn.src === src) ? 150 : 0;
+    let off = false;
+    const timer = setTimeout(async () => {
+      const img = await decodePhoto(src);
+      const scale = t / img.naturalWidth;
+      if (off || scale >= 1) return;
+      const data = resamplePhoto(img, src, scale);
+      if (off) return;
+      cvs.width = data.width;
+      cvs.height = data.height;
+      cvs.getContext("2d")?.putImageData(data, 0, 0);
+      drawn = { cvs, src, target: t, w: data.width / k, h: data.height / k };
+    }, wait);
+    return () => {
+      off = true;
+      clearTimeout(timer);
+    };
   });
 
   /* --- ce que fait le Glyph Button ---
 
-     Il porte l'une ou l'autre de deux fonctions, jamais les deux :
+     Une seule fonction : l'**appui long**, seule commande que le système
+     transmette à un Glyph Toy. Il faut le maintenir 450 ms, comme sur
+     l'appareil, et un relâchement trop tôt ne fait rien : c'est le
+     comportement qu'on simule. Sans `onlongpress`, le bouton est éteint.
 
-     - « press » — l'**appui long**, seule commande que le système transmette à
-       un Glyph Toy. Il faut le maintenir 450 ms, comme sur l'appareil, et un
-       relâchement trop tôt ne fait rien : c'est le comportement qu'on simule.
-     - « hold » — le maintien A/B. Ce n'est pas une fonction de l'appareil mais
-       de l'outil : GlyphCast n'a pas d'entrée à simuler, et le bouton est le
-       seul endroit crédible où poser « montre-moi le rendu sans réglages ».
+     Il portait aussi, sur les pages sans appui long, un maintien A/B —
+     « montre-moi le rendu sans réglages », GlyphCast seulement — doublé d'une
+     barre « Maintenir : avant / après » sous la préview. Retiré entièrement
+     le 30.11.2026 : rôle du bouton, barre et trame de comparaison.
 
-     `onlongpress` l'emporte quand les deux sont fournis : la fonction réelle de
-     l'appareil passe avant la commodité d'un outil.
-
-     Le rôle se décide sur la **présence** de `onlongpress`, jamais sur la valeur
-     de `compare` : celle-ci vaut `null` tant qu'aucune image n'est chargée, et
-     un rôle qui en dépendrait ferait apparaître la barre au premier chargement
-     — donc sauter la mise en page sous le doigt. Ce qui dépend de la valeur,
-     c'est `armed` : la fonction existe toujours, elle n'est pas toujours
-     disponible. */
-  const role = $derived(onlongpress ? "press" : "hold");
-  const armed = $derived(role === "press" || !!compare);
-
-  /* --- maintien A/B --- */
-  function hold(on: boolean) {
-    if (role !== "hold" || !armed) return;
-    held = on;
-  }
-
-  const holdHandlers = {
-    onpointerdown: () => hold(true),
-    onpointerup: () => hold(false),
-    onpointerleave: () => hold(false),
-    onpointercancel: () => hold(false),
-    onkeydown: (e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && hold(true),
-    onkeyup: () => hold(false),
-    onclick: (e: MouseEvent) => e.preventDefault(),
-    oncontextmenu: (e: Event) => e.preventDefault(),
-  };
-
-  /* --- appui long ---
-     `pressed` dit qu'un doigt est posé, `fired` que le seuil est franchi. Les
-     distinguer permet de faire la différence entre « relâché trop tôt » — qui
-     mérite un rappel — et un `pointercancel`, qui n'est pas une erreur de
-     l'utilisateur et doit rester silencieux. */
+     `pressed` dit qu'un doigt est posé. Relâché avant le seuil, rien ne se
+     passe — c'est ce que ferait le système. Il y avait là un rappel
+     « Maintenir → » ; il est parti avec la légende, voir `glyphbtn`. */
   let pressed = $state(false);
-  let tooShort = $state(false);
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let fired = false;
 
   function pressStart() {
-    if (pressed || role !== "press") return;
+    if (pressed || !onlongpress) return;
     pressed = true;
-    fired = false;
-    tooShort = false;
     timer = setTimeout(() => {
-      fired = true;
       navigator.vibrate?.(12);
       onlongpress?.();
     }, LONG_PRESS_MS);
   }
 
-  function pressEnd(cancelled = false) {
+  function pressEnd() {
     if (!pressed) return;
     pressed = false;
     if (timer) clearTimeout(timer);
     timer = null;
-    // relâché avant le seuil : le système n'aurait rien envoyé au toy, on le dit
-    if (!fired && !cancelled) {
-      tooShort = true;
-      setTimeout(() => (tooShort = false), 1900);
-    }
   }
 
-  const pressHandlers = {
+  const handlers = {
     onpointerdown: () => pressStart(),
     onpointerup: () => pressEnd(),
-    onpointerleave: () => pressEnd(true),
-    onpointercancel: () => pressEnd(true),
+    onpointerleave: () => pressEnd(),
+    onpointercancel: () => pressEnd(),
     onkeydown: (e: KeyboardEvent) => {
       if ((e.key === "Enter" || e.key === " ") && !e.repeat) pressStart();
     },
@@ -416,40 +460,26 @@
     oncontextmenu: (e: Event) => e.preventDefault(),
   };
 
-  const handlers = $derived(role === "press" ? pressHandlers : holdHandlers);
-  const active = $derived(role === "press" ? pressed : held);
+  /* **Le Glyph Button est un easter egg** depuis le 28.11.2026 : plus de
+     légende (« Mode suivant », « Maintenir → »), plus d'anneau rouge. Il
+     marche toujours sur le (3) — qui le cherche le trouve, et il s'éclaire
+     d'un voile blanc tant qu'on appuie. Chaque toy expose déjà ce que fait
+     l'appui long dans ses propres cartes.
 
-  const label = $derived(
-    role === "press" ? $_("common.button.pressLabel") : $_("common.button.holdLabel"),
-  );
-
-  /* Légende du bouton, et texte de la barre de repli. Rien à promettre quand le
-     bouton ne fait rien : une légende annoncerait une action qu'il ne rend pas. */
-  const hintText = $derived(
-    role === "press"
-      ? tooShort
-        ? $_("common.button.tooShort")
-        : actionText
-      : held
-        ? $_("common.button.raw")
-        : $_("common.button.hold"),
-  );
-
-  /* La barre de repli remplace le Glyph Button quand il n'y en a pas à l'écran.
-     Elle ne porte plus que le rôle « hold » : un confort de préview, sans
-     équivalent une fois qu'on lit la matrice LED par LED en mode grand — d'où
-     `mode === "phone"` ci-dessous.
-
-     Le rôle « press » n'en a plus : c'était le seul moyen de déclencher
-     l'appui long quand le Glyph Button n'est pas à l'écran (mode grand, ou
-     appareil qui n'en porte pas), mais chaque toy qui a un mode l'expose
-     maintenant directement dans sa carte [00] — la barre ne faisait plus que
-     répéter ce sélecteur sous un autre nom. */
-  const barre = $derived(role === "hold" && mode === "phone" && !dev.button);
+     En colonne unique il est **éteint pour de bon** : sur un téléphone, le
+     doigt qui fait défiler la page passerait dessus sans le vouloir, et il
+     tombe de toute façon presque toujours sous la coupe de la bande. */
+  const buttonOff = $derived(!onlongpress || narrow);
 </script>
 
-<figure class="device">
-  <div class="stage" class:clipped style="--band:{band}px" bind:clientHeight={stageH}>
+<figure class="device" class:big={mode === "large"}>
+  <div
+    class="stage"
+    class:big={mode === "large"}
+    class:clipped
+    style="--band:{band}px"
+    bind:clientHeight={stageH}
+  >
     {#if mode === "phone"}
       <!-- Ancre nue : c'est elle qu'on mesure, elle ne porte jamais la
            correction sous-pixel. Le cadre transformé est à l'intérieur — voir
@@ -460,7 +490,21 @@
         style="width:{size}px;aspect-ratio:{dev.aspect}"
       >
       <div class="phone" style="transform:translate({subX}px,{subY}px)">
-        <img src={dev.photo.src} alt={$_("common.photoAlt", { values: { device: dev.name } })} draggable="false" />
+        <img
+          src={dev.photo.src}
+          alt={$_("common.photoAlt", { values: { device: dev.name } })}
+          draggable="false"
+          class:covered={photoOk}
+        />
+        <!-- La même photo réduite en Lanczos, aux pixels physiques — voir
+             `photo.ts`. Décorative : le texte de remplacement est sur l'`<img>`. -->
+        <canvas
+          bind:this={photoCvs}
+          class="photo"
+          class:ready={photoOk}
+          aria-hidden="true"
+          style={photoOk && drawn ? `width:${drawn.w}px;height:${drawn.h}px` : ""}
+        ></canvas>
 
         <!-- Le hublot de la photo est noirci : il n'y a rien à masquer, donc
              pas d'aplat. Le canvas est posé seul, centré sur le hublot, et
@@ -475,57 +519,41 @@
         {#if dev.button}
           <button
             class="glyphbtn"
-            class:is-held={active}
-            disabled={!armed}
+            class:is-held={pressed}
+            disabled={buttonOff}
             style={at(dev.button)}
-            aria-label={label}
+            aria-label={$_("common.button.pressLabel")}
             {...handlers}
           ></button>
-
-          <!-- pas de légende quand le bouton ne fait rien : elle promettrait
-               une action qu'un bouton désactivé ne rend pas -->
-          {#if armed}
-            <span
-              class="hint"
-              class:on={active || tooShort}
-              style="left:{hintX * 100}%;top:{dev.button.top * 100}%"
-            >
-              {hintText}
-            </span>
-          {/if}
         {/if}
       </div>
       </div>
     {:else}
-      <!-- le disque, cerne compris : le canvas ne porte que les LEDs, et il y
-           est posé en pixels entiers comme sur le dos. Même ancre qu'au mode
-           téléphone, pour la même raison. -->
-      <div
-        bind:this={phoneEl}
-        class="anchor big"
-        style="width:{grid.discCss}px;height:{grid.discCss}px"
-      >
+      <!-- Le fond carré, au plus juste autour du disque : `PAD` de chaque
+           côté, et rien de plus. -->
+      <div class="plate" style="width:{bigDisc + 2 * pad}px;height:{bigDisc + 2 * pad}px">
+        <!-- le disque, cerne compris : le canvas ne porte que les LEDs, et il
+             y est posé en pixels entiers comme sur le dos. Même ancre qu'au
+             mode téléphone, pour la même raison. -->
         <div
-          class="disc big"
-          style="transform:translate({subX}px,{subY}px);background:{DISC_BG[style]}"
+          bind:this={phoneEl}
+          class="anchor big"
+          style="width:{bigDisc}px;height:{bigDisc}px"
         >
-          <canvas
-            bind:this={cvs}
-            class="matrix"
-            style="left:{matrixX}px;top:{matrixY}px;width:{grid.cssSize}px;height:{grid.cssSize}px"
-          ></canvas>
+          <div
+            class="disc big"
+            style="transform:translate({subX}px,{subY}px);background:{DISC_BG[style]}"
+          >
+            <canvas
+              bind:this={cvs}
+              class="matrix"
+              style="left:{matrixX}px;top:{matrixY}px;width:{grid.cssSize}px;height:{grid.cssSize}px"
+            ></canvas>
+          </div>
         </div>
       </div>
     {/if}
   </div>
-
-  <!-- Repli quand aucun Glyph Button n'est à l'écran pour porter le maintien
-       A/B — voir `barre`. -->
-  {#if barre}
-    <button class="ab" class:is-held={active} disabled={!armed} {...handlers}>
-      {held ? $_("common.button.raw") : $_("common.button.holdAb")}
-    </button>
-  {/if}
 
   <!-- Pas de légende de lectures. Le compte de LED, la luminosité moyenne et
        l'échelle en px/LED décrivaient la trame sans jamais servir à la régler :
@@ -548,9 +576,15 @@
     min-height: 0;
   }
 
+  /* Mode grand : la figure prend toute la hauteur de la colonne — c'est ce
+     qui mesure la place offerte au fond carré (voir `.stage.big`). */
+  .device.big {
+    flex: 1 1 auto;
+  }
+
   /* Cadre de rognage. Il colle à la hauteur de son contenu tant que celui-ci
-     tient, et se comprime sinon : c'est le seul enfant rétractable de .device,
-     la légende et le bouton A/B sont figés pour rester lisibles. */
+     tient, et se comprime sinon. Seul enfant de .device depuis le retrait de
+     la barre A/B (30.11.2026). */
   .stage {
     --fade: 56px;
     flex: 0 1 auto;
@@ -563,8 +597,41 @@
     overflow: hidden;
   }
 
-  /* Fondu au bord du rognage, seulement quand il y a rognage. Sans lui le fond,
-     qui se termine déjà par un dégradé, se ferait couper net. */
+  /* Cadre du mode grand : transparent, sur toute la hauteur de la colonne.
+     Il ne sert qu'à mesurer la place (`stageH`) ; le fond est `.plate`, calé
+     en haut. */
+  .stage.big {
+    flex: 1 1 auto;
+  }
+
+  /* **Le fond du mode grand** (28.11.2026). Le disque flottait seul sur le fond
+     d'écran, cerné d'un filet clair ; il est maintenant posé sur un panneau de
+     verre — celui des cartes — et le filet est parti : c'est le panneau qui le
+     détoure.
+
+     **Carré, et calé en haut** (29.11.2026). Il occupait d'abord toute la
+     colonne, disque centré dedans : sur un écran haut c'était un grand
+     rectangle avec un disque au milieu. Il colle maintenant au disque, `PAD`
+     de chaque côté — dimensions posées en ligne par le script, qui retire
+     aussi ce rembourrage de la place offerte. Nul en colonne unique, où le
+     panneau perd sa surface : la bande épinglée a déjà la sienne, deux verres
+     l'un dans l'autre feraient boîte. */
+  .plate {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 1rem;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow:
+      var(--glass-shadow),
+      inset 0 1px 0 var(--glass-edge);
+  }
+
+  /* Fondu au bord du rognage, seulement quand il y a rognage — c'est le seul
+     dégradé du téléphone. Quand le dos tient en entier, aucun. */
   .stage.clipped {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent 100%);
     mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent 100%);
@@ -588,22 +655,45 @@
     inset: 0;
   }
 
-  /* La photo n'a pas de bord franc : elle se termine en fondu, sinon la bande
-     basse se ferait couper net. Un aplat superposé masquerait la trame de fond
-     de page, d'où le masque plutôt qu'un calque. */
+  /* **Pas de fondu propre à la photo** (29.11.2026). Elle se terminait en
+     dégradé sur ses 14 % du bas, pour masquer la coupe d'un dos recadré au
+     milieu du corps. Les dos montrent maintenant le téléphone entier (voir
+     `devices.ts`) : quand il tient dans la colonne il s'affiche tel quel, et
+     le seul fondu qui reste est celui du rognage (`.stage.clipped`), quand
+     la place manque. */
   .phone img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     display: block;
-    -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent 99%);
-    mask-image: linear-gradient(to bottom, #000 86%, transparent 99%);
     /* hors du hit-test : sinon l'appui long sur le bouton, qui la recouvre,
        ouvre le menu contextuel « enregistrer l'image » de Chrome Android */
     pointer-events: none;
     -webkit-user-drag: none;
     user-select: none;
+  }
+
+  /* Recouverte par la version réduite en Lanczos : `opacity` et non
+     `visibility`, pour qu'elle reste dans l'arbre d'accessibilité. */
+  .phone img.covered {
+    opacity: 0;
+  }
+
+  /* Dimensions posées en ligne : celles du canvas en px physiques, ramenées en
+     px CSS. Calé en haut à gauche du cadre, lui-même recalé sur la grille
+     physique, donc affiché en 1:1. */
+  .photo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .photo.ready {
+    visibility: visible;
   }
 
   /* Mode téléphone : le canvas seul, calé sur le hublot. Aucun conteneur, donc
@@ -629,11 +719,11 @@
     border-radius: 50%;
   }
 
-  /* remplit son ancre : c'est elle qui porte les dimensions */
+  /* remplit son ancre : c'est elle qui porte les dimensions. Plus de filet
+     autour — voir `.plate`. */
   .disc.big {
     position: absolute;
     inset: 0;
-    box-shadow: 0 0 0 1px var(--line-strong);
   }
 
   /* dimensions posées en ligne depuis la grille */
@@ -642,19 +732,20 @@
     flex: none;
   }
 
-  /* bouton Glyph, calé sur le bouton de l'appareil */
+  /* Bouton Glyph, calé sur le bouton de l'appareil — **invisible au repos**,
+     c'est un easter egg (voir `buttonOff`). Pas d'anneau, pas de curseur
+     main : rien ne le distingue de la photo tant qu'on n'appuie pas dessus.
+     Enfoncé, un voile blanc léger — posé sur le corps noir de l'appareil, il
+     n'a pas à suivre le thème. */
   .glyphbtn {
     position: absolute;
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
     border-radius: 50%;
-    /* accent en valeur fixe, jamais var(--accent) : le bouton est sur le corps
-       noir de l'appareil, le rouge clair est le seul qui tienne en thème clair
-       comme en sombre */
-    border: 1px solid #ff3b2e;
+    border: 0;
     padding: 0;
     background: transparent;
-    cursor: pointer;
+    cursor: default;
     /* tactile : le navigateur ne doit prendre l'appui ni pour un début de
        scroll ni pour un appui long système */
     touch-action: none;
@@ -664,72 +755,21 @@
     transition: background 0.12s;
   }
 
+  /* Éteint, il disparaît du hit-test : la photo dessous reprend la main, et
+     un doigt qui fait défiler la page sur un téléphone n'accroche rien. */
   .glyphbtn:disabled {
-    border-color: rgba(255, 255, 255, 0.28);
-    cursor: default;
-  }
-
-  .glyphbtn:not(:disabled):hover {
-    border-width: 2px;
-  }
-
-  .glyphbtn.is-held {
-    background: #ff3b2e;
-    border-width: 2px;
-  }
-
-  .hint {
-    position: absolute;
-    transform: translate(-100%, -50%);
-    white-space: nowrap;
-    font-size: 10px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    /* posé sur le corps noir du téléphone, pas sur la page : cette couleur ne
-       peut pas suivre le thème, elle doit tenir sur du noir dans les deux */
-    color: rgba(255, 255, 255, 0.45);
     pointer-events: none;
   }
 
-  .hint.on {
-    color: #ff3b2e;
+  .glyphbtn.is-held {
+    background: rgba(255, 255, 255, 0.16);
   }
 
-  /* équivalent du Glyph Button quand il n'y a pas de téléphone à l'écran */
-  .ab {
-    flex: none;
-    border: 0;
-    background: var(--seg-track);
-    color: var(--dim);
-    border-radius: 0.5rem;
-    padding: 0.4rem 0.8rem;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    cursor: pointer;
-    touch-action: none;
-    user-select: none;
-    transition:
-      background 0.12s,
-      color 0.12s;
-  }
-
-  .ab:not(:disabled):hover {
-    color: var(--ink);
-    background: var(--seg-hover);
-  }
-
-  .ab:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
-  /* Enfoncé : le même voile rouge que la surbrillance du sélecteur d'appareil
-     (`.segmented.accent` dans `app.css`). */
-  .ab.is-held {
-    background: color-mix(in srgb, var(--accent) 24%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
-    color: var(--ink);
+  /* Le focus clavier reste visible, lui : un bouton qu'on atteint à la
+     tabulation sans le voir serait un piège, pas un easter egg. */
+  .glyphbtn:focus-visible {
+    outline: 1px solid rgba(255, 255, 255, 0.5);
+    outline-offset: 2px;
   }
 
   /* Bande calculée dans le script — voir previewBand / SHARE. Le fondu y est
@@ -739,7 +779,7 @@
      Condition identique à FLOOR / COMFY / LANDSCAPE côté script — les deux
      doivent basculer sur la même fenêtre, sinon la bande se plafonne sans que
      la mise en page ait changé. */
-  @media (max-width: 960px), (max-width: 1080px) and (max-aspect-ratio: 5 / 4) {
+  @media (max-width: 1010px), (max-width: 1130px) and (max-aspect-ratio: 5 / 4) {
     /* `height` et non `max-height` : la bande doit faire cette hauteur, pas
        « au plus » cette hauteur. Le disque du mode grand est un multiple entier
        de sa cellule, donc presque toujours un peu plus court que la bande — sur
@@ -750,6 +790,26 @@
     .stage {
       --fade: 28px;
       height: var(--band);
+    }
+
+    /* Le fond du mode grand s'efface : la bande épinglée porte déjà le sien
+       (voir `Shell`). Le disque s'y pose seul, à la hauteur de la bande — la
+       même sur les deux appareils, voir `band`. */
+    .device.big,
+    .stage.big {
+      flex: 0 1 auto;
+    }
+
+    .stage.big {
+      align-items: center;
+    }
+
+    .plate {
+      border-radius: 0;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
     }
   }
 </style>

@@ -7,6 +7,12 @@
       "dark": "Oscuro"
     },
     "home": "Inicio",
+    "menu": {
+      "label": "Toys y herramientas",
+      "switch": "{name}, cambiar de toy",
+      "button": "Toys",
+      "close": "Cerrar"
+    },
     "spec": "Row-major {size}×{size}, valores 0-255, máscara circular r = {radius} → {leds} LED.",
     "photoAlt": "Parte trasera de un {device}",
     "kind": {
@@ -24,7 +30,7 @@
     "pane": {
       "device": "Dispositivo",
       "render": "Representación",
-      "scale": "Escala de vista previa",
+      "style": "Estilo",
       "phone": "Teléfono",
       "large": "Grande",
       "led": "Representación de los LED",
@@ -32,13 +38,7 @@
       "soft": "Soft"
     },
     "button": {
-      "longPress": "Pulsación larga",
-      "pressLabel": "Glyph Button — mantén pulsado para simular la pulsación larga",
-      "holdLabel": "Glyph Button — mantén pulsado para comparar con el resultado sin ajustes",
-      "tooShort": "Mantén →",
-      "raw": "Resultado en bruto",
-      "hold": "Mantén",
-      "holdAb": "Mantén: antes / después"
+      "pressLabel": "Glyph Button — mantén pulsado para simular la pulsación larga"
     },
     "slider": {
       "reset": "Volver al valor de reposo"
@@ -47,15 +47,15 @@
   "home": {
     "description": "Creaciones en torno a la Glyph Matrix: los toys de Nothing Phone reproducidos en el navegador, a tamaño real, y las herramientas web que los acompañan.",
     "intro": "Índice de creaciones en torno a la <b>Glyph Matrix</b>.",
+    "pick": "Elige un toy",
     "soon": "próximamente",
     "phone3only": "Exclusivo de Phone (3)",
     "lines": {
-      "glyphslot": "Una máquina tragaperras pixelada",
+      "glyphslot": "Una máquina tragaperras pixelada, y su ruleta",
       "glyphlapse": "Una visualización del paso del tiempo",
       "sonoglyph": "El sonido del micrófono, medido y representado con un puñado de píxeles",
       "justadice": "Un dado de varias formas. Lanzado con una sacudida",
-      "gforce": "Un acelerómetro de a bordo, inspirado en los coches deportivos",
-      "float": "Un nivel de burbuja y una brújula. Minimalistas y eficaces",
+      "float": "Un nivel de burbuja, una brújula y un G-Meter. Minimalistas y eficaces",
       "altclock": "Un reloj alternativo, en tres tipografías",
       "haloglyph": "Futura aplicación que reunirá los glyph toy, y permitirá usar la glyph matrix como widget en la pantalla de inicio",
       "glyphcast": "Convierte una imagen en un resultado Glyph Matrix"
@@ -146,7 +146,6 @@
   "glyphlapse": {
     "description": "Vista previa del Glyph Toy GlyphLapse: el paso del tiempo, descompuesto en la Glyph Matrix del Nothing Phone (3).",
     "sub": "Una visualización del paso del tiempo",
-    "action": "Lapse siguiente",
     "formats": [
       "Denso",
       "Compacto",
@@ -174,16 +173,6 @@
       "christmas": "Navidad",
       "y2k": "Año 2000",
       "inFiveSeconds": "En 5 s"
-    },
-    "onlyOne": "Solo un lapse activado — el toy no tiene a dónde cambiar",
-    "lapse": {
-      "title": "Lapse mostrado",
-      "stat": "{enabled} / {total} activados",
-      "seg": "Lapse",
-      "enabled": "Activado — en la rotación",
-      "disabled": "Desactivado",
-      "note1": "La pulsación larga en el Glyph Button pasa al siguiente lapse activado. El lapse <b>I</b> no se desactiva: un toy sin ningún lapse activo no tendría nada que mostrar.",
-      "note2": "La pestaña seleccionada <b>es</b> la que el toy muestra: no hay por un lado el lapse que se ajusta y por otro el que corre. Es el comportamiento de la app de ajustes, donde elegir una pestaña cambia el toy."
     },
     "deadline": {
       "title": "Plazo",
@@ -215,8 +204,14 @@
     }
   },
   "glyphslot": {
-    "description": "Vista previa del Glyph Toy GlyphSlot: una máquina tragaperras en la Glyph Matrix del Nothing Phone (3).",
-    "sub": "Una máquina tragaperras pixelada",
+    "description": "Vista previa del Glyph Toy GlyphSlot: una máquina tragaperras, con una ruleta y un blackjack como modos alternativos, en la Glyph Matrix del Nothing Phone (3).",
+    "sub": "Tragaperras, ruleta y blackjack",
+    "games": {
+      "seg": "Juego",
+      "slot": "Tragaperras",
+      "roulette": "Ruleta",
+      "blackjack": "Blackjack"
+    },
     "symbols": [
       "Siete",
       "Cereza",
@@ -225,7 +220,7 @@
       "Campana"
     ],
     "status": {
-      "idle": "Pulsación larga en el Glyph Button para jugar",
+      "idle": "Sacude el teléfono para jugar",
       "spinning": "Lanzamiento — los rodillos giran…",
       "reel": "Rodillo {n} detenido…",
       "jackpot": "JACKPOT 777",
@@ -241,25 +236,108 @@
     "spinCard": {
       "title": "Jugar",
       "running": "en curso",
-      "idle": "en reposo",
-      "busy": "En curso…",
-      "spin": "Jugar",
+      "idle": "a la escucha",
+      "shake": "Sacudir",
+      "force": "Forzar un resultado",
       "forceWin": "Forzar una ganancia",
       "forceJackpot": "Forzar el 777",
       "note1": "Los dos botones de forzado no existen en el toy: están aquí para ver los efectos sin esperar. Un jackpot cae al <b>5 %</b>, una ganancia simple al <b>15 %</b> — comprobar que una animación de siete segundos funciona sorteándola no es una forma de trabajar.",
-      "note2": "En el dispositivo, el único mando es la pulsación larga en el Glyph Button. Mantener el de la foto durante 450 ms hace lo mismo."
+      "note2": "En el dispositivo, <b>sacudir el teléfono</b> lanza la máquina, la bola, o reparte. Una <b>pulsación larga en el Glyph Button</b> pasa al juego siguiente, como el selector de juego de arriba. No hace falta esperar al final de los efectos: se vuelve a jugar en cuanto se detiene el último rodillo, la bola se posa o la mano se resuelve."
+    },
+    "sensor": {
+      "label": "Sensor de movimiento",
+      "enable": "Activar",
+      "state": {
+        "unsupported": "no disponible en este navegador",
+        "off": "apagado",
+        "denied": "denegado",
+        "listening": "esperando…",
+        "live": "activo, sacude para lanzar",
+        "silent": "mudo aquí, el botón Sacudir lo sustituye"
+      }
     },
     "roll": {
       "title": "Última jugada",
       "symbols": "Símbolos",
       "result": "Resultado",
       "note": "La payline es la ventana central de siete filas. Los símbolos vecinos siguen encendidos a un quinto de la intensidad: es lo que hace leer una ventana sobre una banda que gira, y no tres casillas independientes."
+    },
+    "roulette": {
+      "colors": {
+        "red": "Rojo",
+        "black": "Negro",
+        "zero": "Cero"
+      },
+      "status": {
+        "launch": "Lanzando…",
+        "track": "La bola gira…",
+        "drop": "No va más",
+        "bounce": "Rebote {n}…",
+        "landed": "Se detiene tras {hops, plural, one {# rebote} other {# rebotes}}",
+        "result": "Sacude para volver a lanzar"
+      },
+      "reject": {
+        "spinning": "La bola sigue girando"
+      },
+      "forceNote": "Estos botones no existen en el toy: sirven para ver un color concreto sin esperarlo. El número se <b>sortea al principio</b> de todos modos. La animación no lo descubre, conduce hasta él.",
+      "last": {
+        "title": "Última tirada",
+        "number": "Número",
+        "color": "Color",
+        "hops": "Rebotes",
+        "history": "Historial",
+        "note": "El rojo o el negro nunca se escriben en la matriz, que solo tiene un color: la barra bajo el número es llena para el rojo y en contorno para el negro. El cero no tiene."
+      }
+    },
+    "blackjack": {
+      "hit": "Pedir",
+      "yourTurn": "tu turno",
+      "status": {
+        "idle": "Sacude el teléfono para repartir",
+        "deal": "Repartiendo…",
+        "player": "{hand} — sacude para pedir, espera para plantarte",
+        "dealer": "Juega el crupier…"
+      },
+      "reject": {
+        "deal": "El crupier está repartiendo",
+        "dealer": "El crupier está jugando",
+        "hand": "Hay una mano en juego"
+      },
+      "result": {
+        "natural": "¡Blackjack!",
+        "bothNatural": "Blackjack por ambos lados: empate",
+        "dealerNatural": "Blackjack del crupier: pierdes",
+        "bust": "{p}: te pasas, pierdes",
+        "dealerBust": "El crupier se pasa con {d}: ganas",
+        "higher": "{p} contra {d}: ganas",
+        "lower": "{p} contra {d}: pierdes",
+        "equal": "Empate a {p}"
+      },
+      "outcome": {
+        "blackjack": "Blackjack",
+        "win": "Ganada",
+        "push": "Empate",
+        "lose": "Perdida"
+      },
+      "forceNatural": "Blackjack",
+      "forceDealer": "Blackjack del crupier",
+      "forceNote": "Estos botones no existen en el toy: reparten un blackjack a un lado o al otro, para verlo resuelto sin esperarlo. Todo lo que hace el crupier se <b>sortea de antemano</b> — en el momento en que te plantas, no carta a carta.",
+      "last": {
+        "title": "Última mano",
+        "dealer": "Crupier",
+        "player": "Tú",
+        "note": "En la matriz, el crupier arriba, tú abajo, y entre los dos la barra del tiempo para decidir: sacudir pide una carta y la vuelve a llenar; dejarla vaciarse es plantarse. Las figuras se muestran como 10, el as como A. El crupier pide hasta 16 y se planta con cualquier 17."
+      },
+      "tally": {
+        "win": "Ganadas",
+        "push": "Empates",
+        "lose": "Perdidas"
+      }
     }
   },
   "justadice": {
     "description": "Vista previa del Glyph Toy Just a dice: un dado lanzado con una sacudida en la Glyph Matrix de un Nothing Phone.",
     "sub": "Un dado con varias formas",
-    "action": "Dado siguiente",
     "dieSeg": "Dado",
     "solids": {
       "d6": "cubo",
@@ -335,9 +413,6 @@
         "note": "Referencia: la ponderación A vale 0 dB"
       }
     },
-    "action": {
-      "next": "Modo siguiente"
-    },
     "notice": {
       "micOpen": "Micrófono abierto — procesados del navegador desactivados",
       "micRefused": "Micrófono rechazado: {reason}",
@@ -366,41 +441,29 @@
       "note": "La consigna está en dB(A) y no en dBFS: la ganancia compensa lo que la ponderación quitará al timbre elegido, medido al cambiar de timbre. Sin esa compensación el deslizador mentiría en 9 dB entre el seno y el tráfico."
     }
   },
-  "gforce": {
-    "description": "Vista previa de G-Forces, el acelerómetro de a bordo de Haloglyph: una bola que dice lo que se siente ahora, cuatro picos que dicen lo que ha dado el trayecto.",
-    "sub": "Un acelerómetro de a bordo",
-    "action": "Esfera siguiente",
-    "modes": {
-      "vif": "En vivo",
-      "pics": "Picos"
-    },
-    "pad": {
-      "title": "Aceleración",
-      "seg": "Esfera",
-      "label": "Empuje simulado",
-      "note1": "El panel simula el empuje que se sentiría en una curva o un frenazo — hacia arriba es frenar. En el dispositivo es el acelerómetro del teléfono, proyectado sobre el plano horizontal para ignorar la inclinación del soporte."
-    },
-    "peaks": {
-      "title": "Picos del trayecto",
-      "stat": "adelante {front} · atrás {rear}",
-      "reset": "Borrar picos",
-      "note1": "Los picos no se conservan: en el dispositivo como aquí, cerrar el toy los borra — es la historia de un trayecto, no un récord."
-    }
-  },
   "float": {
-    "description": "Vista previa de Float, el nivel de burbuja y la brújula de Haloglyph: una escala logarítmica que hace visible la décima de grado, y una rosa de cuatro letras.",
-    "sub": "Un nivel y una brújula",
-    "action": "Instrumento siguiente",
+    "description": "Vista previa de Float, el nivel de burbuja, la brújula y el G-Meter de Haloglyph: una escala logarítmica que hace visible la décima de grado, una rosa de cuatro letras, y un acelerómetro de a bordo — una bola que dice lo que se siente ahora, cuatro picos que dicen lo que ha dado el trayecto.",
+    "sub": "Un nivel, una brújula y un G-Meter",
     "modes": {
       "niveau": "Nivel",
-      "boussole": "Brújula"
+      "boussole": "Brújula",
+      "vif": "En vivo",
+      "pics": "Picos"
     },
     "instrument": {
       "title": "Instrumento mostrado",
       "seg": "Instrumento",
       "tilt": "Inclinación simulada",
       "heading": "Rumbo simulado",
-      "note1": "El panel simula la postura del teléfono: en el centro está plano, en el borde está de pie — lo que hace pasar el nivel del régimen plano al de plomada, como en el dispositivo."
+      "push": "Empuje simulado",
+      "note1": "El panel simula la postura del teléfono: en el centro está plano, en el borde está de pie — lo que hace pasar el nivel del régimen plano al de plomada, como en el dispositivo.",
+      "note2": "El panel simula el empuje que se sentiría en una curva o un frenazo — hacia arriba es frenar. En el dispositivo es el acelerómetro del teléfono, proyectado sobre el plano horizontal para ignorar la inclinación del soporte."
+    },
+    "peaks": {
+      "title": "Picos del trayecto",
+      "stat": "adelante {front} · atrás {rear}",
+      "reset": "Borrar picos",
+      "note1": "Los picos no se conservan: en el dispositivo como aquí, cerrar el toy los borra — pasar al nivel o a la brújula, no. Es la historia de un trayecto, no un récord."
     }
   },
   "altclock": {
@@ -421,9 +484,9 @@
     "description": "Haloglyph: el pack que reúne los Glyph toys de este repositorio en una aplicación Android para la Glyph Matrix del Nothing Phone (3), y en un widget que la emula en otros teléfonos.",
     "sub": "El pack que embarca los toys",
     "pitch": {
-      "stat": "6 toys",
+      "stat": "5 toys",
       "note1": "<b>HALOGLYPH</b> reúne los Glyph toys de este repositorio en una sola aplicación Android: en la Glyph Matrix del Nothing Phone (3) vía Glyph Interface, y — a falta de matriz — en un widget de pantalla de inicio que la emula al píxel en cualquier otro teléfono.",
-      "note2": "Todavía en borrador: los seis toys están escritos, declarados al sistema y ya funcionan en el widget, pero el pack no está publicado. Glyphslot no forma parte de él — una máquina tragaperras impone una clasificación que contaminaría el resto — y sigue siendo un repositorio aparte.",
+      "note2": "Todavía en borrador: los cinco toys están escritos, declarados al sistema y ya funcionan en el widget, pero el pack no está publicado. Glyphslot no forma parte de él — una máquina tragaperras impone una clasificación que contaminaría el resto — y sigue siendo un repositorio aparte.",
       "repo": "Ver el repositorio"
     },
     "toys": {
@@ -432,8 +495,7 @@
       "glyphlapse": "Contador temporal: hasta cinco plazos, en anillo o en reloj de arena.",
       "justadice": "d6, d10, d12, d20 seguidos en cuaterniones — sacude para lanzar.",
       "sonoglyph": "El micrófono en la matriz, en espectro, aguja u onda.",
-      "float": "Nivel de burbuja a escala logarítmica, y brújula como segundo instrumento.",
-      "gforce": "Acelerómetro de a bordo: una bola para el instante, cuatro picos para el trayecto.",
+      "float": "Nivel de burbuja a escala logarítmica, brújula, y G-Meter de a bordo: una bola para el instante, cuatro picos para el trayecto.",
       "altclock": "Reloj alternativo: la hora en cifras grandes, en tres tipografías."
     },
     "widget": {

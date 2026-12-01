@@ -1,54 +1,69 @@
 <script lang="ts">
-  /* Le sélecteur d'appareil de l'en-tête — posé à côté du thème et de la
-     langue depuis que le choix de l'appareil a quitté la colonne de préview
-     (changement structurel, 2026-09-20). Un seul appareil disponible, et il
-     disparaît — un choix entre une option n'est pas un choix, même règle
-     qu'avant son déménagement.
+  /* Le sélecteur d'appareil — dans la carte [00] « Rendu » de chaque toy
+     depuis le 28.11.2026, après avoir vécu dans l'en-tête (changement
+     structurel, 2026-09-20).
+
+     Il montre **toujours les deux appareils**, y compris sur un toy qui n'en
+     sait dessiner qu'un : l'autre y est éteint, avec la raison en infobulle.
+     Dans l'en-tête il disparaissait faute de choix ; dans une carte commune à
+     tous les toys, une rangée qui saute d'une page à l'autre ferait bouger
+     tout ce qui est en dessous.
 
      L'option retenue s'inverse en rouge d'accent et non en plein encre comme
-     `Seg` : c'est la seule commande d'en-tête qui change ce qui tourne sur
-     l'appareil, les bascules voisines ne changent que la façon de le
-     regarder — la couleur le distingue au premier coup d'œil, pas seulement
-     au libellé. */
+     `Seg` : c'est la seule commande qui change ce qui tourne sur l'appareil,
+     le style d'à côté ne change que la façon de le regarder. */
   import { _ } from "svelte-i18n";
   import { DEVICES, type Device } from "../matrix/devices";
   import { setDevicePref } from "../matrix/devicePref";
 
   type Props = {
     device: Device;
-    /** Restreindre le choix — un toy 25 × 25 seul, par exemple. */
+    /** Les appareils que le toy sait dessiner — les autres sont éteints. */
     devices?: Device[];
   };
 
   let { device = $bindable(), devices = DEVICES }: Props = $props();
 
-  /* Choisir ici, c'est toujours un choix libre — le sélecteur ne s'affiche
-     pas sinon — donc c'est toujours le réglage global qu'on retient, pas
-     seulement l'état de la page où il est touché. */
+  /* Une page qui n'a qu'un appareil ne lit ni n'écrit le réglage global (voir
+     `devicePref.ts`) : choisir n'est possible que si le choix existe, et c'est
+     alors toujours lui qu'on retient. */
   function pick(d: Device): void {
+    if (d.id === device.id) return;
     device = d;
     setDevicePref(d.id);
   }
+
+  const supported = (d: Device) => devices.some((s) => s.id === d.id);
 </script>
 
-{#if devices.length > 1}
+<div class="seg">
+  <span class="name">{$_("common.pane.device")}</span>
   <div class="segmented accent" role="group" aria-label={$_("common.pane.device")}>
-    {#each devices as d (d.id)}
+    {#each DEVICES as d (d.id)}
       <button
         type="button"
         class:on={device.id === d.id}
         aria-pressed={device.id === d.id}
+        disabled={!supported(d)}
+        title={supported(d) ? undefined : $_("home.phone3only")}
         onclick={() => pick(d)}
       >
         Phone {d.ref}
       </button>
     {/each}
   </div>
-{/if}
+</div>
 
 <style>
-  /* Rail et surbrillance rouge dans `app.css` — voir `.segmented.accent`. */
-  .segmented {
-    flex: none;
+  /* Même intitulé que `Seg` — les deux rangées de la carte se lisent pareil. */
+  .name {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 0.35rem;
   }
+
+  /* Rail et surbrillance rouge dans `app.css` — voir `.segmented.accent`. */
 </style>

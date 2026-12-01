@@ -2,8 +2,9 @@
  * Port de `PlumbEngine.kt` / `PlumbScale.kt` / `Heading.kt` / `PlumbMode.kt`
  * (Haloglyph, toy « Float », anciennement Plumb).
  *
- * Même écart que côté G-Forces : pas d'accéléromètre de navigateur fiable, donc
- * pas de bruit de capteur à filtrer pour de vrai. Le pavé de préview donne
+ * Même écart que côté G-Meter (`gforceEngine.ts`) : pas d'accéléromètre de
+ * navigateur fiable, donc pas de bruit de capteur à filtrer pour de vrai. Le
+ * pavé de préview donne
  * directement une **gravité** unitaire (`onGravity`), et le moteur reprend
  * ensuite tel quel — filtre adaptatif compris, il n'a aucune raison de changer
  * puisqu'il ne connaît déjà que des vecteurs de gravité, jamais un capteur brut.
@@ -26,10 +27,27 @@ export type PlumbReading = {
   hasHeading: boolean;
 };
 
-export type PlumbMode = "niveau" | "boussole";
+/**
+ * Port de `FloatMode.kt` (ex-`PlumbMode.kt`) — les quatre modes, dans l'ordre
+ * de l'appui long.
+ *
+ * Les deux premiers lisent la pose du téléphone (ce moteur-ci) ; `vif` et
+ * `pics` sont les deux faces du G-Meter, toy à part jusqu'au 19.11.2026, qui
+ * lisent la poussée de la voiture (`gforceEngine.ts`). Même ordre que sur
+ * l'appareil : la bille d'abord, ce qu'on regarde en roulant, puis les pics,
+ * qu'on lit à l'arrêt — et la rotation reboucle sur le niveau.
+ */
+export type PlumbMode = "niveau" | "boussole" | "vif" | "pics";
+
+export const PLUMB_MODES: readonly PlumbMode[] = ["niveau", "boussole", "vif", "pics"];
 
 export function nextPlumbMode(m: PlumbMode): PlumbMode {
-  return m === "niveau" ? "boussole" : "niveau";
+  return PLUMB_MODES[(PLUMB_MODES.indexOf(m) + 1) % PLUMB_MODES.length];
+}
+
+/** Une des deux faces du G-Meter ? Port de `FloatMode.gforce`. */
+export function isGForceMode(m: PlumbMode): m is "vif" | "pics" {
+  return m === "vif" || m === "pics";
 }
 
 export type PlumbRange = { degrees: number; label: string };

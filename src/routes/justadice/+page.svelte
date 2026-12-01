@@ -6,7 +6,6 @@
     resolveDevice,
     type Device,
     type Frame,
-    type LedStyle,
   } from "$lib";
   import { offFrame, onFrame } from "$lib/matrix/frames";
   import type { Dict } from "$lib/i18n";
@@ -16,7 +15,6 @@
   import type { PreviewMode } from "$lib/matrix/Preview.svelte";
   import Shell from "$lib/ui/Shell.svelte";
   import Seg from "$lib/ui/Seg.svelte";
-  import RenderSeg from "$lib/ui/RenderSeg.svelte";
   import { DIE_ICON } from "./lib/icons";
   import { DiceRenderer } from "./lib/render";
   import {
@@ -61,7 +59,6 @@
   const compact = $derived(device.id === "phone4apro");
 
   let mode = $state<PreviewMode>("phone");
-  let ledStyle = $state<LedStyle>("sharp");
   let buttonReachable = $state(true);
 
   /* Gardés en fonctions et non en textes : un message figé dans la langue qui
@@ -353,6 +350,7 @@
   sub={$_("justadice.sub")}
   stamp={VERSION}
   bind:device
+  bind:mode
   repo="https://github.com/aero-md/justadice"
   {notice}
 >
@@ -361,20 +359,17 @@
       {frame}
       bind:device
       {mode}
-      style={ledStyle}
       bind:buttonReachable
-      action={$_("justadice.action")}
       onlongpress={nextDie}
     />
   {/snippet}
 
   {#snippet rack()}
-    <!-- [00] parce que c'est ce qui vient avant tout le reste : la page est une
-         préview, et le solide est le seul réglage qui change ce qui tourne sur
-         le téléphone — les autres cartes ne changent que la façon de le
-         regarder ou reprennent son geste. -->
-    <Card ref="00" title={$_("common.kind.toy")} stat={device.name}>
-      <RenderSeg bind:mode bind:style={ledStyle} />
+    <!-- [01], juste sous « Rendu » que pose `Shell` : le solide est le seul
+         réglage qui change ce qui tourne sur le téléphone — les autres cartes
+         reprennent son geste. Le solide en titre à droite, l'appareil est déjà
+         celui de la carte du dessus. -->
+    <Card ref="01" title={$_("common.kind.toy")} stat={die.id}>
       <Seg
         label={$_("justadice.dieSeg")}
         value={die.id}
@@ -388,7 +383,7 @@
          cartes plus bas, hors de l'écran. Une seule carte, coupée d'un filet :
          au-dessus ce qu'on fait, en dessous ce que ça donne. -->
     <Card
-      ref="01"
+      ref="02"
       title={$_("justadice.throwCard.title")}
       stat={listening ? $_("justadice.throwCard.listening") : $_("justadice.throwCard.locked")}
       cta={stage === "rest"}
@@ -462,7 +457,7 @@
       </p>
     </Card>
 
-    <Card ref="02" title={$_("justadice.timing.title")} stat="{num(T_END)} s">
+    <Card ref="03" title={$_("justadice.timing.title")} stat="{num(T_END)} s">
       <div class="tl" aria-hidden="true">
         <span
           class="live"
@@ -520,7 +515,7 @@
     background: var(--accent);
   }
 
-  /* La carte [01] fait deux choses — on jette, puis on lit. Le filet dit où la
+  /* La carte [02] fait deux choses — on jette, puis on lit. Le filet dit où la
      première s'arrête, sans avoir à ouvrir un second en-tête pour ça. */
   .split {
     border-top: 1px solid var(--line);

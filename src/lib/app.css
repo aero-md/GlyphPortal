@@ -342,7 +342,7 @@ a:focus-visible {
   gap: 4px;
 }
 
-/* Le lien est habillé comme le bouton : en section [00] la commande est un
+/* Le lien est habillé comme le bouton : en section [01] la commande est un
    téléchargement, donc une ancre — mais rien ne justifie qu'elle se présente
    autrement que les autres commandes de carte. */
 .btns button,
@@ -393,10 +393,10 @@ a:focus-visible {
 
 /* --- sélecteur exclusif ---
    Un seul rectangle arrondi pour tout le groupe, l'option retenue en
-   surbrillance à l'intérieur. Global pour la même raison que `.btns` : `Seg`,
-   `RenderSeg` et `DeviceToggle` sont le même geste. `.accent` : surbrillance
-   rouge, réservée au sélecteur d'appareil — la seule commande qui change ce
-   qui tourne sur l'appareil. */
+   surbrillance à l'intérieur. Global pour la même raison que `.btns` : `Seg`
+   et `DeviceToggle` sont le même geste. `.accent` : surbrillance rouge,
+   réservée au sélecteur d'appareil — la seule commande qui change ce qui
+   tourne sur l'appareil. */
 .segmented {
   display: inline-flex;
   flex-wrap: wrap;
@@ -423,8 +423,16 @@ a:focus-visible {
     box-shadow 0.12s;
 }
 
-.segmented button:hover {
+.segmented button:hover:not(:disabled) {
   color: var(--ink);
+}
+
+/* Une option que la page ne sait pas servir — le (4a) Pro d'un toy qui n'a
+   que le (3). Montrée quand même, éteinte : le sélecteur garde la même forme
+   d'une page à l'autre, et l'absence se lit comme une absence. */
+.segmented button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .segmented button.on {

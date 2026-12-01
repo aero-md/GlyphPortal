@@ -1,25 +1,15 @@
 <script lang="ts">
-  import { DEFAULT_DEVICE, frameOf, resolveDevice, type Device, type Frame, type LedStyle } from "$lib";
+  import { DEFAULT_DEVICE, frameOf, resolveDevice, type Device, type Frame } from "$lib";
   import { offFrame, onFrame } from "$lib/matrix/frames";
   import type { Dict } from "$lib/i18n";
   import { _, date, json } from "svelte-i18n";
   import Card from "$lib/ui/Card.svelte";
   import PreviewPane from "$lib/matrix/PreviewPane.svelte";
   import type { PreviewMode } from "$lib/matrix/Preview.svelte";
-  import RenderSeg from "$lib/ui/RenderSeg.svelte";
   import Seg from "$lib/ui/Seg.svelte";
   import Shell from "$lib/ui/Shell.svelte";
-  import {
-    LAPSE_COUNT,
-    ROMAN,
-    breakdown,
-    defaultLapses,
-    type Breakdown,
-    type Format,
-    type Lapse,
-    type SecondsMode,
-  } from "./lib/lapse";
-  import { FMT_SLIDE, LAPSE_SLIDE, LapseRenderer } from "./lib/render";
+  import { breakdown, defaultLapse, type Breakdown, type Format, type Lapse, type SecondsMode } from "./lib/lapse";
+  import { FMT_SLIDE, LapseRenderer } from "./lib/render";
 
   const VERSION = "01";
 
@@ -35,19 +25,18 @@
   let renderer = new LapseRenderer(DEFAULT_DEVICE);
 
   /* Une préférence système, pas un réglage : quelqu'un qui a demandé moins
-     d'animations n'a pas à retrouver un glissement à chaque changement d'onglet.
-     L'arrivée est coupée pour la même raison — c'est la plus agitée des trois. */
+     d'animations n'a pas à retrouver un glissement à chaque changement de
+     format. L'arrivée est coupée pour la même raison — c'est la plus agitée. */
   const reduced =
     typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* --- les trois lapses --- */
-  /* Le lapse sélectionné **est** le lapse affiché, comme dans l'app de réglages :
-     choisir un onglet bascule le toy. Il n'y a pas de « prévisualiser sans
-     appliquer », parce que le toy n'a pas cette notion. */
-  let lapses = $state<Lapse[]>(defaultLapses());
-  let active = $state(0);
-
-  const current = $derived(lapses[active]);
+  /* --- le lapse ---
+     **Un seul** depuis le 28.11.2026 : une date, un format, un rendu de la
+     minute. Les trois lapses numérotés, leur rotation à l'appui long et la
+     carte « Lapse affiché » qui les activait sont partis — voir `Lapse` dans
+     `lapse.ts`. L'appui long n'a plus rien à faire ici, le Glyph Button reste
+     donc éteint sur cette page. */
+  let lapse = $state<Lapse>(defaultLapse());
 
   /* Port compact (4a) Pro — voir `compact` dans `render.ts`. Le format reste
      celui du réglage, il n'est simplement plus visible que sur le (3) : le
@@ -57,23 +46,9 @@
 
   /* --- animation --- */
   let mode = $state<PreviewMode>("phone");
-  let ledStyle = $state<LedStyle>("sharp");
-
-  /* Gardé en fonction et non en texte : un message figé dans la langue qui
-     avait cours quand il a été posé resterait tel quel après un changement de
-     langue. La fonction relit le dictionnaire courant à chaque rendu. */
-  let noticeFn = $state<(() => string) | null>(null);
-  const notice = $derived(noticeFn ? noticeFn() : "");
-
-  /* Le Glyph Button de la photo passe sous la coupe dès que le cadre est rogné
-     — colonne unique, ou fenêtre trop courte pour montrer le bas du dos. Comme
-     l'appui long est la seule commande du toy, le rack en offre alors un repli.
-     La valeur vient de la préview, qui mesure : un seuil de largeur écrit ici se
-     tromperait au premier changement de photo. */
-  let buttonReachable = $state(true);
 
   let frame = $state<Frame>(frameOf(DEFAULT_DEVICE, new Float32Array(DEFAULT_DEVICE.cells)));
-  let readout = $state<Breakdown>(breakdown(lapses[0].ref, Date.now()));
+  let readout = $state<Breakdown>(breakdown(lapse.ref, Date.now()));
 
   $effect(() => {
     renderer = new LapseRenderer(device);
@@ -92,7 +67,7 @@
   function snapshot(): Float32Array {
     const now = performance.now() / 1000;
     return renderer
-      .render(breakdown(current.ref, Date.now()), current.format, current.sec, now - t0, null, null)
+      .render(breakdown(lapse.ref, Date.now()), lapse.format, lapse.sec, now - t0, null, null)
       .slice();
   }
 
@@ -106,7 +81,7 @@
 
     const step = () => {
       const tNow = performance.now() / 1000;
-      const d = breakdown(current.ref, Date.now());
+      const d = breakdown(lapse.ref, Date.now());
 
       // le franchissement de l'échéance, saisi au passage : c'est le seul
       // événement du toy qu'aucun réglage ne déclenche
@@ -128,7 +103,7 @@
       }
 
       const values = renderer
-        .render(d, current.format, current.sec, tNow - t0, slideArg, arrivalT)
+        .render(d, lapse.format, lapse.sec, tNow - t0, slideArg, arrivalT)
         .slice();
       frame = frameOf(device, values);
       readout = d;
@@ -141,56 +116,19 @@
 
   /* --- commandes --- */
   function setFormat(f: Format) {
-    if (f === current.format) return;
+    if (f === lapse.format) return;
     startSlide(FMT_SLIDE);
-    lapses[active].format = f;
+    lapse.format = f;
   }
 
   function setSec(s: SecondsMode) {
-    lapses[active].sec = s;
+    lapse.sec = s;
   }
 
   function setRef(ms: number) {
-    lapses[active].ref = ms;
+    lapse.ref = ms;
     lastDir = null;
     arrivalStart = null;
-  }
-
-  function switchLapse(i: number) {
-    if (i === active) return;
-    startSlide(LAPSE_SLIDE);
-    active = i;
-    lastDir = null;
-    arrivalStart = null;
-  }
-
-  /** Le lapse activé suivant, en rotation, ou l'actif s'il est le seul. */
-  function nextEnabledIndex(): number {
-    for (let k = 1; k < LAPSE_COUNT; k++) {
-      const c = (active + k) % LAPSE_COUNT;
-      if (lapses[c].enabled) return c;
-    }
-    return active;
-  }
-
-  function longPress() {
-    const next = nextEnabledIndex();
-    // un seul lapse activé : le toy ne ferait rien. On le dit, plutôt que de
-    // laisser croire à une panne.
-    if (next === active) flash(() => $_("glyphlapse.onlyOne"));
-    else switchLapse(next);
-  }
-
-  function toggleEnabled() {
-    if (active === 0) return; // le lapse I est toujours dans la rotation
-    lapses[active].enabled = !lapses[active].enabled;
-  }
-
-  let flashTimer: ReturnType<typeof setTimeout>;
-  function flash(msg: (() => string) | null) {
-    noticeFn = msg;
-    clearTimeout(flashTimer);
-    if (msg) flashTimer = setTimeout(() => (noticeFn = null), 2600);
   }
 
   /* --- champ de date --- */
@@ -200,7 +138,7 @@
   const toLocalInput = (ms: number) =>
     new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 
-  const refInput = $derived(toLocalInput(current.ref));
+  const refInput = $derived(toLocalInput(lapse.ref));
 
   function onRefInput(e: Event) {
     const v = new Date((e.currentTarget as HTMLInputElement).value).getTime();
@@ -246,9 +184,7 @@
     return parts.join(" · ");
   });
 
-  const refText = $derived($date(current.ref, { dateStyle: "medium", timeStyle: "short" }));
-
-  const enabledCount = $derived(lapses.filter((l) => l.enabled).length);
+  const refText = $derived($date(lapse.ref, { dateStyle: "medium", timeStyle: "short" }));
 </script>
 
 <svelte:head>
@@ -261,54 +197,19 @@
   sub={$_("glyphlapse.sub")}
   stamp={VERSION}
   bind:device
+  bind:mode
   repo="https://github.com/aero-md/glyphlapse"
-  {notice}
 >
   {#snippet preview()}
-    <PreviewPane
-      {frame}
-      bind:device
-      {mode}
-      style={ledStyle}
-      action={$_("glyphlapse.action")}
-      onlongpress={longPress}
-      bind:buttonReachable
-    />
+    <PreviewPane {frame} bind:device {mode} />
   {/snippet}
 
   {#snippet rack()}
-    <!-- [00] parce que c'est ce qui vient avant tout le reste : le lapse
-         affiché est le seul réglage qui change ce qui tourne sur le
-         téléphone — les autres cartes ne changent que ce que ce lapse-là
-         montre. -->
+    <!-- [00] « Rendu » est posée par `Shell`. Pas de carte « Glyph toy »
+         ensuite : elle portait le choix du lapse, et il n'y en a plus qu'un —
+         l'échéance vient donc tout de suite. -->
     <Card
-      ref="00"
-      title={$_("common.kind.toy")}
-      stat="{ROMAN[active]} · {$_('glyphlapse.lapse.stat', {
-        values: { enabled: enabledCount, total: LAPSE_COUNT },
-      })}"
-    >
-      <RenderSeg bind:mode bind:style={ledStyle} />
-      <Seg
-        label={$_("glyphlapse.lapse.seg")}
-        value={active}
-        options={ROMAN.map((r, i) => ({ v: i, t: r }))}
-        onchange={switchLapse}
-      />
-    </Card>
-
-    <Card ref="01" title={$_("glyphlapse.lapse.title")} stat={device.name}>
-      <div class="btns">
-        <button type="button" class:on={current.enabled} disabled={active === 0} onclick={toggleEnabled}>
-          {current.enabled ? $_("glyphlapse.lapse.enabled") : $_("glyphlapse.lapse.disabled")}
-        </button>
-      </div>
-      <p class="note">{@html $_("glyphlapse.lapse.note1")}</p>
-      <p class="note">{@html $_("glyphlapse.lapse.note2")}</p>
-    </Card>
-
-    <Card
-      ref="02"
+      ref="01"
       title={$_("glyphlapse.deadline.title")}
       stat={readout.dir === "since" ? $_("glyphlapse.deadline.since") : $_("glyphlapse.deadline.until")}
     >
@@ -327,16 +228,16 @@
     </Card>
 
     <Card
-      ref="03"
+      ref="02"
       title={$_("glyphlapse.format.title")}
-      stat={compact ? $_("glyphlapse.formats.2") : $_(`glyphlapse.formats.${current.format}`)}
+      stat={compact ? $_("glyphlapse.formats.2") : $_(`glyphlapse.formats.${lapse.format}`)}
     >
       {#if compact}
         <p class="note">{@html $_("glyphlapse.format.compactNote")}</p>
       {:else}
         <Seg
           label={$_("glyphlapse.format.seg")}
-          value={current.format}
+          value={lapse.format}
           options={($json("glyphlapse.formats") as Dict["glyphlapse"]["formats"]).map((label, i) => ({
             v: i as Format,
             t: label,
@@ -348,13 +249,13 @@
     </Card>
 
     <Card
-      ref="04"
+      ref="03"
       title={$_("glyphlapse.seconds.title")}
-      stat={$_(`glyphlapse.secondsModes.${current.sec}`)}
+      stat={$_(`glyphlapse.secondsModes.${lapse.sec}`)}
     >
       <Seg
         label={$_("glyphlapse.seconds.seg")}
-        value={current.sec}
+        value={lapse.sec}
         options={($json("glyphlapse.secondsModes") as Dict["glyphlapse"]["secondsModes"]).map((label, i) => ({
           v: i as SecondsMode,
           t: label,
@@ -365,7 +266,7 @@
     </Card>
 
     <Card
-      ref="05"
+      ref="04"
       title={$_("glyphlapse.readout.title")}
       stat={$_("glyphlapse.dayShort", { values: { days: readout.totalDays } })}
     >

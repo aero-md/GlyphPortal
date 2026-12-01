@@ -32,12 +32,14 @@ type Page = { dir: string; title: string; ogTitle: string; description: string; 
    `+page.svelte` : une fois l'hydratation faite, c'est cette valeur-là que le
    visiteur voit de toute façon, poser autre chose ferait clignoter le titre.
 
-   `ogTitle` en diffère sur le sommaire seulement : « GLYPH » seul est un
+   `ogTitle` en diffère sur la racine seulement : « GLYPH » seul est un
    wordmark très bien sur site, mais fait un titre de lien pauvre dans une
    messagerie — le domaine dit mieux ce qu'on ouvre. Les toys gardent leur
-   nom, qui est déjà spécifique. */
-/* `ready: false` — Haloglyph pour l'instant — n'a pas de route : la tuile du
-   sommaire renvoie droit sur le dépôt (voir `toys.ts`), donc il n'existe ni
+   nom, qui est déjà spécifique. La racine est la page d'arrivée — la liste
+   des toys, aucun toy actif — et garde la carte du site : c'est le lien
+   qu'on partage le plus. */
+/* `ready: false` — Haloglyph pour l'instant — n'a pas de route publique : son
+   entrée du menu n'est pas un lien (voir `ToyMenu`), donc il n'existe ni
    `build/<slug>/index.html` à réécrire ni carte `og/<slug>.png` à référencer. */
 const pages: Page[] = [
   { dir: "", title: "GLYPH", ogTitle: "glyph.suns.red", description: en.home.description, image: "home" },

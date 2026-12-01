@@ -6,28 +6,18 @@
  *
  * **Elle est jouée, pas dessinée**, comme celles de GlyphSlot et de Sonoglyph :
  * `breakdown` fait la décomposition calendaire, `LapseRenderer` dessine, et le
- * script ne fait qu'avancer une horloge et changer de lapse au bon moment —
- * exactement ce que fait `+page.svelte` à l'écran.
+ * script ne fait qu'avancer une horloge — exactement ce que fait
+ * `+page.svelte` à l'écran.
  *
- * Le (4a) Pro rejoue les mêmes trois lapses, dans le même format dégradé que
- * l'appareil impose à l'écran — voir `compact` dans `render.ts` : Cycle
- * partout, quel que soit le format réglé sur chaque lapse. Les trois restent
- * distincts malgré tout, puisque ce sont les valeurs et les unités qui
- * changent, pas seulement la mise en page.
+ * **Un seul lapse**, celui de `defaultLapse` — fin d'année, Jours + sablier —
+ * importé et non recopié : c'est celui sur lequel la préview interactive
+ * ouvre. Elle en a fait tourner trois, avec le glissement de l'appui long
+ * entre eux, jusqu'à ce que la préview abandonne les lapses multiples
+ * (28.11.2026).
  *
- * **Les trois lapses sont ceux de `defaultLapses`**, importés et non recopiés.
- * Ce sont donc les mêmes que ceux sur lesquels la préview interactive ouvre, et
- * il n'y a pas deux listes à tenir d'accord — changer un défaut et régénérer
- * suffit à changer la vignette.
- *
- *     I    fin d'année, Jours + sablier
- *     II   18 avril 2026 23 h, Cycle
- *     III  1ᵉʳ janvier 2000, Dense
- *
- * Le passage de l'un à l'autre emprunte le **glissement horizontal** du toy —
- * l'ancien sort par la gauche, le nouveau entre par la droite — parce que c'est
- * ce que fait l'appui long sur l'appareil. Une coupe franche aurait été plus
- * courte à écrire et aurait montré autre chose que le toy.
+ * Le (4a) Pro rejoue le même lapse dans le format dégradé que l'appareil
+ * impose à l'écran — voir `compact` dans `render.ts` : Cycle, quel que soit
+ * le format réglé.
  *
  * ## Ce que cette boucle a de particulier : elle vieillit
  *
@@ -64,35 +54,31 @@ Bun.plugin({
 });
 
 const { DEVICES } = await import("../src/lib/index");
-const { breakdown, defaultLapses } = await import("../src/routes/glyphlapse/lib/lapse");
-const { LAPSE_SLIDE, LapseRenderer } = await import("../src/routes/glyphlapse/lib/render");
+const { breakdown, defaultLapse } = await import("../src/routes/glyphlapse/lib/lapse");
+const { LapseRenderer } = await import("../src/routes/glyphlapse/lib/render");
 
 /** Même cadence que les deux autres — 40 ms rond, le format compte en entiers. */
 const FPS = 25;
 
-/** Secondes par lapse. La rotation, et le seul réglage de durée. */
-const PAR_LAPSE = 10;
+/** Durée de la boucle, en secondes. */
+const DUREE = 15;
 
 /**
  * Seconde de la minute à laquelle la boucle commence.
  *
- * Elle compte, et c'est le seul endroit de ces trois générateurs où l'heure de
- * départ est un réglage plutôt qu'un détail. Les secondes sont portées par
- * l'anneau et par le sablier, tous deux remplis à `secondes / 60` : partir à 0
- * ouvrirait sur un sablier vide et un anneau éteint, c'est-à-dire sur les deux
- * seuls instants de la minute où ces affichages ne montrent rien.
+ * Elle compte, et c'est le seul endroit de ces générateurs où l'heure de
+ * départ est un réglage plutôt qu'un détail. Les secondes sont portées par le
+ * sablier, rempli à `secondes / 60` : partir à 0 ouvrirait sur un sablier
+ * vide, le seul instant de la minute où il ne montre rien.
  *
- * À 20, le sablier ouvre au tiers plein et l'anneau des deux lapses suivants
- * passe de la moitié aux cinq sixièmes — les trois se voient sur toute la
- * boucle. Le saut de 30 s au raccord tombe sur un changement de lapse, où
- * l'écran est de toute façon balayé par le glissement.
+ * À 20, il ouvre au tiers plein et monte jusqu'au tiers suivant ; le
+ * raccord ne le fait redescendre que d'un quart de minute.
  */
 const SECONDE_DEPART = 20;
 
 /* -------------------------------------------------------------------------- */
 
-const lapses = defaultLapses().filter((l) => l.enabled);
-if (lapses.length === 0) throw new Error("aucun lapse actif dans les défauts");
+const lapse = defaultLapse();
 
 /* Instant de départ : maintenant, ramené sur `SECONDE_DEPART`. Les millisecondes
    sont mises à zéro — une horloge qui avance de 40 ms en 40 ms depuis un reste
@@ -103,7 +89,7 @@ depart.setSeconds(SECONDE_DEPART, 0);
 const DEPART_MS = depart.getTime();
 
 const MS = Math.round(1000 / FPS);
-const IMAGES_PAR_LAPSE = PAR_LAPSE * FPS;
+const IMAGES = DUREE * FPS;
 
 /** Les LEDs du disque en consignes 0-255, dans l'ordre de lecture. */
 function toP(device: (typeof DEVICES)[number], values: Float32Array): number[] {
@@ -130,46 +116,17 @@ for (const device of DEVICES) {
   const renderer = new LapseRenderer(device);
   const { frames, push } = makeFrames();
 
-  /** Le rendu d'un lapse à l'instant `t` de l'animation, sans transition. */
-  const rendu = (k: number, t: number): Float32Array => {
-    const l = lapses[k];
-    return renderer.render(breakdown(l.ref, DEPART_MS + t * 1000), l.format, l.sec, t, null, null);
-  };
-
-  /* Le glissement du premier lapse vient du **dernier**, pas d'un écran noir :
-     c'est ce qui referme la boucle. La dernière image de III sort par la
-     gauche pendant que la première de I entre par la droite, comme entre II
-     et III. */
-  let sortant = rendu(lapses.length - 1, 0).slice();
-
-  for (let k = 0; k < lapses.length; k++) {
-    const l = lapses[k];
-    const t0 = k * PAR_LAPSE;
-
-    for (let f = 0; f < IMAGES_PAR_LAPSE; f++) {
-      const t = t0 + f / FPS;
-      const age = f / FPS;
-
-      /* Glissement d'entrée, sur les 0,35 s du toy. `render` compose lui-même
-         l'ancien et le nouveau : on lui passe la trame sortante et
-         l'avancement, il fait le reste. */
-      const slide = age < LAPSE_SLIDE ? { from: sortant, progress: age / LAPSE_SLIDE } : null;
-
-      const values = renderer.render(
-        breakdown(l.ref, DEPART_MS + t * 1000),
-        l.format,
-        l.sec,
-        t,
-        slide,
-        null,
-      );
-      push(toP(device, values));
-
-      /* La dernière image **sans** glissement du lapse courant : c'est elle
-         qui sortira par la gauche au changement suivant. Prise à la fin de la
-         boucle plutôt qu'après, pour ne pas rendre deux fois la même trame. */
-      if (f === IMAGES_PAR_LAPSE - 1) sortant = rendu(k, t).slice();
-    }
+  for (let f = 0; f < IMAGES; f++) {
+    const t = f / FPS;
+    const values = renderer.render(
+      breakdown(lapse.ref, DEPART_MS + t * 1000),
+      lapse.format,
+      lapse.sec,
+      t,
+      null,
+      null,
+    );
+    push(toP(device, values));
   }
 
   /* La version de format identifie la matrice visée, pas une révision : 1

@@ -1,6 +1,12 @@
 /**
  * Port de `GForceRenderer.kt` (Haloglyph) — la bille et les graduations, ou les
- * quatre pics en croix.
+ * quatre pics en croix : les modes `vif` et `pics` de Float.
+ *
+ * Gardé tel quel depuis que G-Meter a rejoint Float (19.11.2026) : c'est
+ * `PlumbRenderer` (`render.ts`) qui l'appelle pour ces deux modes, comme
+ * `FloatRenderer.kt` délègue à `GForceRenderer.kt`. La page et la boucle de
+ * préview n'ont donc qu'un renderer à appeler, et c'est le mode qui choisit le
+ * dessin.
  *
  * La matrice de la préview est toujours regardée **au dos** — même convention
  * que les autres toys du portail — donc l'abscisse est niée en permanence
@@ -8,7 +14,7 @@
  */
 
 import { F3D, Grid, R4, charWidth, extend, textWidth, type Device } from "$lib";
-import { FULL_SCALE, TICKS, formatG, type GForceReading } from "./engine";
+import { FULL_SCALE, TICKS, formatG, type GForceReading } from "./gforceEngine";
 
 const BALL = ["01110", "11111", "11111", "11111", "01110"];
 const BALL_HALF = 2;
@@ -44,7 +50,7 @@ const COMPACT_TICK = 114 / 255;
  * MIC / --- côté Sonoglyph).
  */
 const PEAK_FONT = extend(F3D, { ".": ["0", "0", "0", "0", "1"] });
-/** Exporté pour `scripts/gforce-preview.ts` : un cycle complet dure `PEAK_PER * 4`. */
+/** Exporté pour `scripts/float-preview.ts` : un cycle complet dure `PEAK_PER * 4`. */
 export const PEAK_PER = 2.0;
 const PEAK_SLIDE = 0.3;
 

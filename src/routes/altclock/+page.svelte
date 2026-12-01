@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { DEFAULT_DEVICE, frameOf, type Frame, type LedStyle } from "$lib";
+  import { DEFAULT_DEVICE, frameOf, type Frame } from "$lib";
   import { _ } from "svelte-i18n";
   import Card from "$lib/ui/Card.svelte";
   import PreviewPane from "$lib/matrix/PreviewPane.svelte";
   import type { PreviewMode } from "$lib/matrix/Preview.svelte";
-  import RenderSeg from "$lib/ui/RenderSeg.svelte";
   import Seg from "$lib/ui/Seg.svelte";
   import Shell from "$lib/ui/Shell.svelte";
   import { AltClockRenderer, FORMATS, STYLES, type AltClockStyle, type HourFormat } from "./lib/render";
@@ -21,7 +20,6 @@
   let format = $state<HourFormat>("h24");
 
   let previewMode = $state<PreviewMode>("phone");
-  let ledStyle = $state<LedStyle>("sharp");
 
   let frame = $state<Frame>(frameOf(device, new Float32Array(device.cells)));
 
@@ -50,21 +48,21 @@
   stamp={VERSION}
   {device}
   devices={[device]}
+  bind:mode={previewMode}
   repo="https://github.com/aero-md/haloglyph"
-  home={true}
 >
   {#snippet preview()}
-    <PreviewPane {frame} {device} devices={[device]} mode={previewMode} style={ledStyle} />
+    <PreviewPane {frame} {device} devices={[device]} mode={previewMode} />
   {/snippet}
 
   {#snippet rack()}
-    <Card ref="00" title={$_("common.kind.app")} stat="Haloglyph">
+    <!-- [00] « Rendu » est posée par `Shell`. -->
+    <Card ref="01" title={$_("common.kind.app")} stat="Haloglyph">
       <p class="note">
         <b>ALT CLOCK</b>
         {$_("common.toyCard.onlyPack", { values: { app: "Haloglyph" } })}
       </p>
       <p class="note">{$_("altclock.note1")}</p>
-      <RenderSeg bind:mode={previewMode} bind:style={ledStyle} />
       <Seg
         label={$_("altclock.style.seg")}
         value={style}

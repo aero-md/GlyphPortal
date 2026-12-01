@@ -2,15 +2,15 @@
   /* La colonne de préview complète : la matrice et la place d'une note sous
      celle-ci.
 
-     Ni les réglages du toy, ni « Échelle de préview »/« Rendu des LED » n'y
-     vivent plus : les premiers ont rejoint la carte [00] de chaque page
-     depuis un moment déjà ; les seconds l'ont rejointe à leur tour — voir
-     `RenderSeg` — avec le reste de ce qui règle la préview, plutôt qu'une
-     rangée à part posée à côté du téléphone. Cette colonne ne fait donc plus
-     que dessiner la matrice qu'on lui donne.
+     Ni les réglages du toy, ni l'appareil et le style de préview n'y vivent
+     plus : les premiers sont dans les cartes de chaque page, les seconds dans
+     la carte [00] « Rendu » que pose `Shell` — voir `RenderCard`. Cette
+     colonne ne fait donc plus que dessiner la matrice qu'on lui donne.
 
      `mode` et `style` restent des props : `Preview` en a besoin pour savoir
-     comment dessiner, ce composant se contente de les transmettre.
+     comment dessiner, ce composant se contente de les transmettre. `style`
+     n'est plus réglable (Sharp seulement, 28.11.2026) mais le rendu « soft »
+     reste disponible derrière.
 
      `device` reste `$bindable` ici malgré tout : la grille qu'il change est
      celle que cette colonne dessine, donc l'app doit le voir pour recalculer
@@ -24,8 +24,6 @@
 
   type Props = {
     frame: Frame;
-    /** Trame de référence pour l'A/B « maintenir : avant / après ». */
-    compare?: Frame | null;
     device: Device;
     mode?: PreviewMode;
     style?: LedStyle;
@@ -37,8 +35,6 @@
     devices?: Device[];
     /** Note sous la matrice — consigne d'usage, état vide. */
     note?: Snippet;
-    /** Libellé de ce que fera l'appui long sur le toy courant. */
-    action?: string;
     /** Reçoit l'appui long — la seule commande qu'un Glyph Toy reçoive. */
     onlongpress?: () => void;
     /**
@@ -51,20 +47,18 @@
 
   let {
     frame,
-    compare = null,
     device = $bindable(),
     mode = "phone" as PreviewMode,
     style = "sharp" as LedStyle,
     devices = DEVICES,
     note,
-    action,
     onlongpress,
     buttonReachable = $bindable(true),
   }: Props = $props();
 
   /* Largeur de la colonne, pour que le mode « grand » occupe exactement la
      place du téléphone. Mesurée ici : aucune app n'a de raison de la porter. */
-  let colW = $state(550);
+  let colW = $state(600);
 </script>
 
 <div class="pane" bind:clientWidth={colW}>
@@ -72,8 +66,6 @@
     {frame}
     {mode}
     {style}
-    {compare}
-    {action}
     {onlongpress}
     {devices}
     bind:buttonReachable
@@ -84,6 +76,9 @@
 </div>
 
 <style>
+  /* Calé en haut de la colonne. Un centrage vertical a été essayé le
+     29.11.2026 et retiré le jour même : le téléphone reste aligné sur le
+     haut de la page, comme la carte du toy en face. */
   .pane {
     display: flex;
     flex-direction: column;

@@ -10,11 +10,22 @@
  * diamètres en fraction de la largeur**, **y en fraction de la hauteur**. C'est
  * ce qui garde le calage quand la préview est redimensionnée.
  *
- * Les deux photos sont recadrées sur le même gabarit — 704 × 913, corps occupant
- * 98,3 % de la largeur du cadre. Ce n'est pas de la coquetterie : à largeur de
- * cadre égale, les deux appareils sont alors montrés à la **même échelle de
- * corps**, et c'est la seule condition pour que comparer les deux matrices
- * veuille dire quelque chose.
+ * Les deux photos sont recadrées sur le même gabarit — 704 px de large, corps
+ * occupant 98,3 % de la largeur du cadre. Ce n'est pas de la coquetterie : à
+ * largeur de cadre égale, les deux appareils sont alors montrés à la **même
+ * échelle de corps**, et c'est la seule condition pour que comparer les deux
+ * matrices veuille dire quelque chose.
+ *
+ * **Téléphone entier depuis le 29.11.2026** : 704 × 1473 pour le (3), 704 ×
+ * 1452 pour le (4a) Pro. Les dos s'arrêtaient avant à 704 × 913, coupés net au
+ * milieu du corps, et la préview masquait la coupe par un dégradé. Les 913
+ * premières lignes sont **les mêmes pixels** qu'avant — hublot noirci et
+ * calages compris ; le bas vient des photos d'origine (`reference/` de
+ * l'historique, supprimé en sept. 2026), rééchantillonnées au même calage
+ * (écart résiduel sous le dixième de pixel) et raccordées par un fondu de
+ * 60 lignes. Les cotes en pixels ci-dessous restent donc justes ; seules les
+ * fractions de **hauteur** (`top`, `aspect`) ont été réexprimées sur le
+ * nouveau cadre, à partir des anciennes valeurs.
  */
 
 import { buildGeometry, type Geometry } from "./matrix";
@@ -50,11 +61,13 @@ export type Device = Geometry & {
    * netteté. Les deux matrices n'ont ni le même nombre de LEDs, ni le même pas,
    * ni le même cerne — elles ne peuvent pas tomber juste à la même largeur.
    *
-   * Le prix est assumé : les deux dos ne sont plus affichés à la même taille, on
-   * ne peut donc plus comparer les deux matrices à l'échelle. C'est la lisibilité
-   * de chacune qui a été retenue. Depuis le passage de la colonne à 550 px les
-   * deux valeurs tombent à 1 % l'une de l'autre — c'est une coïncidence de
-   * quantification, pas un invariant : ne rien bâtir dessus.
+   * **Règle depuis le 30.11.2026** : le cerne se raisonne en **fraction de
+   * cellule**, jamais en pixels, et chaque appareil garde le sien. On choisit
+   * la cellule, et la largeur s'en déduit — `cellule × (disque / cellule) /
+   * pct` — pour que le cerne relatif ne bouge pas d'un cheveu. Le (3) passe
+   * ainsi de 500 (cellule 5) à 600 (cellule 6), et le (4a) Pro de 550 à 595,83
+   * (cellule 13), le plus près possible du (3) à cerne inchangé : les deux dos
+   * sont de nouveau affichés à 0,7 % l'un de l'autre.
    */
   frameWidth: number;
   /**
@@ -90,9 +103,8 @@ export type Device = Geometry & {
    */
   duty: number;
   /**
-   * Glyph Button — c'est lui qui porte l'A/B « maintenir pour comparer ».
-   * Absent quand l'appareil n'en a pas : la comparaison bascule alors sur le
-   * bouton en barre sous la préview, celui du mode « grand ».
+   * Glyph Button — il porte l'appui long des toys qui en ont un. Absent quand
+   * l'appareil n'en a pas.
    */
   button?: Disc;
 };
@@ -104,10 +116,15 @@ const PHONE3: Device = {
   id: "phone3",
   name: "Nothing Phone (3)",
   ref: "(3)",
-  aspect: 704 / 913,
-  // 500 px → hublot inscrit de 132,45 pour un champ de 125 (25 cellules de
-  // 5 px), soit 3,73 px de cerne de chaque côté. La LED y fait 4 px pour 1
-  // d'écart.
+  aspect: 704 / 1473,
+  // 600 px → hublot inscrit de 158,94 pour un champ de 150 (25 cellules de
+  // 6 px), soit 4,47 px de cerne de chaque côté : 0,745 cellule, **exactement**
+  // le cerne relatif qu'il avait à 500 en cellule de 5 (30.11.2026). 600 est
+  // la seule largeur qui donne la cellule 6 à ce cerne-là — c'est elle qui a
+  // fixé la colonne (voir `Shell`).
+  //
+  // Valait 500 : hublot de 132,45 pour un champ de 125 (25 cellules de 5 px),
+  // 3,73 px de cerne. Le téléphone y était 10 % plus petit que le (4a) Pro.
   //
   // Valait 792 px, ce qui donnait une cellule de 8 px mais un dos de 1027 px de
   // haut : sur un écran 1080 la mise en page en rognait le tiers bas, et le
@@ -119,10 +136,11 @@ const PHONE3: Device = {
   // intégralement dans le cerne. Le ramener à 500 rend l'écart au hublot deux
   // fois plus fin **sans toucher à la cellule** — la matrice est identique, c'est
   // le hublot qui se resserre autour d'elle.
-  frameWidth: 500,
+  frameWidth: 600,
   photo: { src: phone3Back },
   /* Meilleur **cercle inscrit** dans le hublot noirci : rayon 93,3 px centré en
-     (560,5 ; 140,5) dans un cadre de 704 × 913.
+     (560,5 ; 140,5) dans un cadre de 704 × 913 — les 913 premières lignes
+     du cadre actuel, 704 × 1473.
 
      Inscrit et non englobant. Le hublot n'est pas un cercle parfait — son rayon
      va de 93,3 à 100 px selon l'angle — et le relevé précédent, pris sur la
@@ -137,7 +155,8 @@ const PHONE3: Device = {
        boîte englobante  (560,5 ; 140,0)
        centroïde         (561,4 ; 140,3)
 
-     `left` = 561/704. `top` = 140,9/913, soit **un pixel de rendu sous le centre
+     `left` = 561/704. `top` = 140,9/913 (140,9/1473 depuis que le cadre
+     porte le téléphone entier), soit **un pixel de rendu sous le centre
      du cercle inscrit** — au-delà des trois relevés, mais dans leur sens : le
      biseau du verre éclaircit le haut du hublot, donc le bord perçu tombe plus
      bas que le bord du noir pur. Ce pixel-là est un ajustement visuel assumé,
@@ -150,7 +169,8 @@ const PHONE3: Device = {
      position oscillait de ±0,5 px selon la largeur de la fenêtre. C'est réglé
      côté Preview (le cadre est reposé sur la grille de pixels physiques), donc
      ce qu'on voit ici est stable — un écart constaté est désormais réel. */
-  disc: { left: 0.79688, top: 0.15433, pct: 0.2649 },
+  // `top` : 0,15433 du cadre de 913 lignes, soit 140,9 px, sur 1473
+  disc: { left: 0.79688, top: (0.15433 * 913) / 1473, pct: 0.2649 },
   /* Trois quarts de LED. Le relevé du verre entier en suggérait deux, et cette
      consigne est passée par 1,5 avant d'atterrir ici — à l'écran, une cellule et
      demie de cerne fait un bord noir de 7,4 px autour d'une matrice de 125, ce
@@ -163,7 +183,7 @@ const PHONE3: Device = {
   // pas mesurable sur la photo, le hublot n'y montre aucune LED. Estimé un cran
   // plus serré que les deux tiers d'avant, qui creusaient trop les écarts.
   duty: 0.72,
-  button: { left: 0.8453, top: 0.7482, pct: 0.1586 },
+  button: { left: 0.8453, top: (0.7482 * 913) / 1473, pct: 0.1586 },
 };
 
 /**
@@ -183,10 +203,17 @@ const PHONE4A_PRO: Device = {
   id: "phone4apro",
   name: "Nothing Phone (4a) Pro",
   ref: "(4a) Pro",
-  aspect: 704 / 913,
-  // 560 px → hublot inscrit de 188,5 pour un champ de 169 (13 cellules de
-  // 13 px), soit 13 px de cerne de chaque côté. La LED y fait 11 px pour 2
+  aspect: 704 / 1452,
+  // 595,83 px (550 × 13/12) → hublot inscrit de 200,56 pour un champ de 169
+  // (13 cellules de 13 px), soit 15,8 px de cerne de chaque côté : 1,2138
+  // cellule, **exactement** le cerne relatif qu'il avait à 550 en cellule de
+  // 12 (30.11.2026). C'est la largeur la plus proche des 600 du (3) qui le
+  // garde — cellule 14, il faudrait 641,67. La LED y fait 11 px pour 2
   // d'écart.
+  //
+  // **Le 560 d'avant n'a jamais été affiché** : la colonne plafonnait à 550, et
+  // `Preview` prend `min(frameWidth, colonne)`. La cellule à l'écran était donc
+  // 12 et non 13, cerne 14,6 px ; c'est ce cerne-là qui a été conservé.
   //
   // Valait 739 px (cellule de 16), ramené une première fois parce que le dos ne
   // tenait pas en hauteur sur un écran 1080. Puis 513, le temps d'un essai à
@@ -199,11 +226,12 @@ const PHONE4A_PRO: Device = {
   // quel que soit `frameWidth`. Les deux ensemble font franchir la cellule de
   // 11 à 13 : la LED passe de 9 à 11 px et l'écart reste à 2, la proportion
   // mesurée sur la photo (voir `duty`) n'a pas eu besoin de changer.
-  frameWidth: 560,
+  frameWidth: (550 * 13) / 12,
   photo: { src: phone4aProBack },
   // meilleur cercle inscrit dans le hublot noirci : rayon 118,5 px centré en
   // (485,5 ; 210). Inscrit et non englobant, pour la même raison que le (3).
-  disc: { left: 0.6896, top: 0.23, pct: 0.3366 },
+  // `top` : 0,23 du cadre de 913 lignes, soit 210 px, sur 1452
+  disc: { left: 0.6896, top: (0.23 * 913) / 1452, pct: 0.3366 },
   /* **Mesurée, et gardée telle quelle.** Le relevé sur la photo d'origine, avant
      noircissement, donne un pas de 18,67 px dans un hublot de 300 (source
      2048²) : le champ de LEDs fait 13 × 18,67 = 242,7 px et le cerne

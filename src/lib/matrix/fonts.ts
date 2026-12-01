@@ -102,10 +102,10 @@ export const R3: Font = {
 };
 
 /**
- * 4×5 arrondie — port de `Fonts.R4` (Haloglyph) : les chiffres de G-Forces et de
- * la boussole de Float sur le (3), plus les points cardinaux en bas de casse
- * (`n e s w`). Pas de virgule : le renderer la pose d'un pixel sous la ligne de
- * base.
+ * 4×5 arrondie — port de `Fonts.R4` (Haloglyph) : les chiffres des pics du
+ * G-Meter et de la boussole, deux modes de Float, sur le (3), plus les points
+ * cardinaux en bas de casse (`n e s w`). Pas de virgule : le renderer la pose
+ * d'un pixel sous la ligne de base.
  */
 export const R4: Font = {
   height: 5,

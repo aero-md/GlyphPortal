@@ -1,11 +1,12 @@
 /**
  * Le catalogue du portail.
  *
- * `ready` dit si la préview est servie ici. Tant qu'elle ne l'est pas, la tuile
- * reste dans le sommaire mais renvoie au dépôt : une entrée absente laisse
- * croire que le toy n'existe pas, une entrée qui pointe sur un 404 est pire.
+ * `ready` dit si la préview est servie ici. Tant qu'elle ne l'est pas, l'entrée
+ * reste dans le menu des toys (`ToyMenu`), en queue et sans lien : une entrée
+ * absente laisse croire que le toy n'existe pas, une entrée qui pointe sur un
+ * 404 est pire.
  *
- * L'ordre est celui de la grille, et il est délibéré : les toys embarqués d'abord,
+ * L'ordre est celui du menu, et il est délibéré : les toys embarqués d'abord,
  * l'outil web en dernier. Ce sont les toys qu'on vient voir, et l'outil sert à en
  * fabriquer les images.
  */
@@ -48,7 +49,6 @@ export type Slug =
   | "justadice"
   | "glyphcast"
   | "haloglyph"
-  | "gforce"
   | "float"
   | "altclock";
 
@@ -106,7 +106,7 @@ export const TOYS: Toy[] = [
     name: "HALOGLYPH",
     kind: "app",
     repo: "https://github.com/aero-md/haloglyph",
-    /* `/haloglyph/+page.svelte` existe déjà (pack, six toys, hublot) mais
+    /* `/haloglyph/+page.svelte` existe déjà (pack, cinq toys, hublot) mais
        reste débranchée pour l'instant — la tuile revient au dépôt en
        attendant. Repasser `ready` à `true` suffira à la rebrancher. */
     ready: false,
@@ -117,9 +117,10 @@ export const TOYS: Toy[] = [
     kind: "toy",
     repo: "https://github.com/aero-md/glyphlapse",
     ready: true,
-    /* Les trois lapses par défaut, dix secondes chacun, avec le glissement de
-       l'appui long entre eux. Générée depuis `defaultLapses` : c'est la même
-       liste que celle sur laquelle la préview interactive ouvre.
+    /* Le lapse par défaut — fin d'année, Jours + sablier — sur quinze
+       secondes. Générée depuis `defaultLapse` : c'est celui sur lequel la
+       préview interactive ouvre. Il y en a eu trois, en rotation, avant que la
+       préview n'abandonne les lapses multiples (28.11.2026).
 
        Les nombres sont ceux du jour de génération et ne bougeront plus — une
        vignette de sommaire montre à quoi ressemble le toy, elle ne donne pas
@@ -168,21 +169,18 @@ export const TOYS: Toy[] = [
        monorepo du pack — voir `haloglyph`, en tête du catalogue. */
     repo: "https://github.com/aero-md/haloglyph",
     ready: true,
+    /* Les quatre modes à la suite, dans l'ordre de l'appui long : niveau,
+       boussole, puis les deux faces du G-Meter — bille et pics. Le G-Meter a
+       eu sa propre entrée jusqu'au 19.11.2026 ; il est depuis un mode de
+       Float, comme côté Haloglyph, et `/gforce/` redirige ici. Générée en
+       rejouant les renderers, voir `scripts/float-preview.ts`. */
     preview: { phone3: "/preview/float.json", phone4apro: "/preview/float4apro.json" },
-  },
-  {
-    slug: "gforce",
-    name: "G-METER",
-    kind: "toy",
-    repo: "https://github.com/aero-md/haloglyph",
-    ready: true,
-    preview: { phone3: "/preview/gforce.json", phone4apro: "/preview/gforce4apro.json" },
   },
   {
     slug: "altclock",
     name: "ALT CLOCK",
     kind: "toy",
-    /* Écrit dans Haloglyph, comme Float et G-Meter : pas de dépôt à lui. */
+    /* Écrit dans Haloglyph, comme Float : pas de dépôt à lui. */
     repo: "https://github.com/aero-md/haloglyph",
     ready: true,
     /* Les trois styles, trois secondes chacun, sur la même heure. Le (3)
@@ -196,6 +194,10 @@ export const TOYS: Toy[] = [
     kind: "toy",
     repo: "https://github.com/aero-md/glyphslot",
     ready: true,
+    /* Un tour perdant, un tour gagnant, puis un lancer de roulette — le mode
+       alternatif, à l'appui long. Le (3) seulement : ni les trois rouleaux ni
+       la couronne de 37 cases ne tiennent sur treize colonnes. Générée en
+       rejouant les deux moteurs, voir `scripts/glyphslot-preview.ts`. */
     preview: { phone3: "/preview/glyphslot.json" },
   },
   {

@@ -1,11 +1,12 @@
 <script lang="ts">
-  /* Pavé de simulation à deux axes : ce que G-Forces et Float lisent sur un
-     accéléromètre réel, ici donné au doigt. La position est normalisée en
-     [-1, 1] sur les deux axes et bornée au disque — un coin du pavé ne veut
-     rien dire de plus que son bord.
+  /* Pavé de simulation à deux axes : ce que Float lit sur un accéléromètre
+     réel, ici donné au doigt. La position est normalisée en [-1, 1] sur les
+     deux axes et bornée au disque — un coin du pavé ne veut rien dire de plus
+     que son bord.
 
-     `springBack` distingue les deux usages : G-Forces simule une **poussée**,
-     qui cesse dès qu'on lâche le volant — le point revient au centre. Float
+     `springBack` distingue les deux usages, qui cohabitent dans Float depuis
+     que le G-Meter en est un mode : le G-Meter simule une **poussée**, qui
+     cesse dès qu'on lâche le volant — le point revient au centre. Le niveau
      simule une **pose** qu'on tient — le point reste où on l'a laissé, comme
      un téléphone qu'on continue de tenir penché. */
   type Props = {

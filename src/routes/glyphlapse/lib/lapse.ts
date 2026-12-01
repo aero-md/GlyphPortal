@@ -118,55 +118,34 @@ export type Format = 0 | 1 | 2 | 3 | 4;
 
 export type SecondsMode = 0 | 1 | 2;
 
-/** Chiffres romains — les trois lapses sont numérotés comme dans l'app. */
-export const ROMAN = ["I", "II", "III"] as const;
-
+/**
+ * Le lapse : une date, un format, un rendu de la minute.
+ *
+ * **Un seul** depuis le 28.11.2026. Il y en a eu trois, numérotés I à III
+ * comme dans l'app, chacun activable dans une rotation que l'appui long
+ * faisait tourner. La préview a abandonné ce concept : une date, une mise en
+ * page, et c'est tout ce qu'il y a à régler. L'appui long n'a donc plus rien
+ * à faire sur ce toy.
+ */
 export type Lapse = {
   /** Instant de référence, en millisecondes epoch. */
   ref: number;
   format: Format;
   sec: SecondsMode;
-  /**
-   * Dans la rotation de l'appui long. Le lapse I l'est toujours : un toy sans
-   * aucun lapse actif n'aurait rien à afficher.
-   */
-  enabled: boolean;
 };
 
-export const LAPSE_COUNT = 3;
-
 /**
- * Les trois lapses de départ.
+ * Le lapse de départ : la fin de l'année en cours, en Jours + sablier — un
+ * décompte, J-n qui descend. C'était le lapse I de l'ancienne rotation, et
+ * c'est celui qui dit le plus vite ce que fait le toy.
  *
- * Ils étaient tous les trois en Dense sur le début ou la fin de l'année en
- * cours : trois entrées qui affichaient à peu près la même chose de la même
- * façon, donc trois fois rien à voir. Ceux-ci montrent **trois écarts d'ordres
- * différents dans trois formats différents**, ce qui est ce qu'on demande à un
- * jeu de défauts — donner à voir l'étendue de ce que le toy sait faire sans
- * toucher un réglage.
+ * Dérivé de l'année en cours et non absolu : « fin d'année » n'a d'intérêt
+ * que sur l'année qu'on vit.
  *
- *     I    fin d'année, en Jours + sablier    un décompte, J-n qui descend
- *     II   18 avril 2026 23 h, en Cycle       une date au hasard, unité par unité
- *     III  1ᵉʳ janvier 2000, en Dense         un très long écart, granularité complète
- *
- * **Les trois sont actifs**, là où seul le I l'était. C'est la rotation de
- * l'appui long qui en dépend : c'est la seule commande que le système envoie au
- * toy, et avec un seul lapse actif elle ne fait rien. C'est aussi ce que montre
- * la mini-prévisu du sommaire, qui tourne sur ces trois-là — les deux sont
- * générés depuis cette fonction, il n'y a donc pas deux vérités à tenir
- * d'accord.
- *
- * **I est dérivé de l'année en cours, les deux autres sont absolus.** C'est
- * délibéré : « fin d'année » est un décompte qui n'a d'intérêt que sur l'année
- * qu'on vit, alors que l'an 2000 est un repère fixe — et le 18 avril est une date
- * arbitraire, qui n'a de sens que collée à son année.
+ * La mini-prévisu du menu des toys est générée depuis cette même fonction —
+ * voir `scripts/glyphlapse-preview.ts` — il n'y a donc pas deux vérités à
+ * tenir d'accord.
  */
-export function defaultLapses(now = new Date()): Lapse[] {
-  const y = now.getFullYear();
-  return [
-    { ref: new Date(y, 11, 31, 23, 59).getTime(), format: 3, sec: 1, enabled: true },
-    // le mois est un **indice**, donc 3 pour avril — pas 4
-    { ref: new Date(2026, 3, 18, 23, 0).getTime(), format: 2, sec: 0, enabled: true },
-    { ref: new Date(2000, 0, 1).getTime(), format: 0, sec: 0, enabled: true },
-  ];
+export function defaultLapse(now = new Date()): Lapse {
+  return { ref: new Date(now.getFullYear(), 11, 31, 23, 59).getTime(), format: 3, sec: 1 };
 }

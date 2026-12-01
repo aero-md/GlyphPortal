@@ -1,6 +1,8 @@
 <script lang="ts">
   /* La coquille de page, commune à toutes les préviews du portail.
-     Repères d'angle, en-tête, deux colonnes, pied.
+     Repères d'angle, deux colonnes, pied. Plus de barre en haut depuis le
+     29.11.2026 : le nom du toy et le bouton qui ouvre la liste des toys sont
+     dans la carte qui coiffe la colonne de droite — voir `SwitchCard`.
 
      Elle existe parce que Sonoglyph l'avait recopiée à la main depuis
      GlyphCast : deux copies déjà divergentes d'une mise en page qui n'a rien de
@@ -9,22 +11,33 @@
      et `rack`.
 
      Invariant de la mise en page : **la page ne défile pas**. Elle occupe la
-     fenêtre, l'en-tête, la préview et le pied restent en place, et seul le rack
-     défile. En colonne unique la règle s'inverse : la page redevient défilante
-     et c'est la préview, réduite à la bande qui porte le disque, qui s'épingle
-     en haut. */
+     fenêtre, la préview, la carte du toy et le pied restent en place, et seul
+     le rack défile. En colonne unique la règle s'inverse : la page redevient
+     défilante et c'est la préview, réduite à la bande qui porte le disque, qui
+     s'épingle en haut.
+
+     Un essai l'a remplacée le 29.11.2026 — préview pleine largeur rognée par
+     le bas, cartes en rangée horizontale dessous — et a été abandonné le jour
+     même : le rendu n'allait pas.
+
+     Il n'y a plus de sommaire (changement structurel, 2026-11-28) : la liste
+     des toys (`ToyMenu`) se déroule à la place des cartes. */
   import type { Snippet } from "svelte";
   import LangToggle from "$lib/i18n/LangToggle.svelte";
   import { _, number } from "svelte-i18n";
-  import { DEVICES, type Device } from "../matrix/devices";
+  import { DEVICES, deviceById, type Device } from "../matrix/devices";
   import { readDevicePref } from "../matrix/devicePref";
-  import DeviceToggle from "./DeviceToggle.svelte";  import { syncBackdrop } from "./deviceBackdrop.svelte";
+  import type { PreviewMode } from "../matrix/Preview.svelte";
+  import { syncBackdrop } from "./deviceBackdrop.svelte";
+  import RenderCard from "./RenderCard.svelte";
+  import SwitchCard from "./SwitchCard.svelte";
   import ThemeToggle from "./ThemeToggle.svelte";
+  import ToyMenu from "./ToyMenu.svelte";
 
   type Props = {
-    /** Nom de la préview, en tête de la ligne de sous-titre. */
+    /** Nom du toy, titre de la carte qui coiffe la colonne de droite. */
     title: string;
-    /** Ligne de sous-titre, registre « plaque d'instrument ». */
+    /** Ce que fait le toy, en une ligne, sous son nom. */
     sub: string;
     /** Mention de gauche au pied de page, entre crochets. Souvent la version. */
     stamp?: string;
@@ -40,18 +53,23 @@
      */
     device?: Device;
     /**
-     * Appareils proposés au sélecteur de l'en-tête — un toy 25 × 25 seul, par
-     * exemple. Même restriction que celle passée à `PreviewPane`, dont c'est
-     * la copie : les deux composants pilotent le même `device` et doivent
-     * s'accorder sur ce qui est choisissable.
+     * Appareils que le toy sait dessiner — un toy 25 × 25 seul, par exemple.
+     * Les autres restent dans le sélecteur de la carte « Rendu », éteints.
+     * Même restriction que celle passée à `PreviewPane`, dont c'est la copie :
+     * les deux composants pilotent le même `device` et doivent s'accorder sur
+     * ce qui est choisissable.
      */
     devices?: Device[];
+    /**
+     * Style de préview — téléphone ou disque seul. Réglé par la carte [00]
+     * « Rendu », que `Shell` pose lui-même ; la page le lie pour le passer à
+     * `PreviewPane`.
+     */
+    mode?: PreviewMode;
     /** Message éphémère, en accent, sous la ligne de pied. */
     notice?: string;
     /** Cadre en accent : un fichier survole la page. */
     dragging?: boolean;
-    /** Lien de retour vers le sommaire. Faux sur le sommaire lui-même. */
-    home?: boolean;
     /**
      * Dépôt vers lequel pointe la signature du pied.
      *
@@ -60,8 +78,14 @@
      * deux se confondent pour GlyphCast, qui n'existe que sur le web.
      */
     repo?: string;
+    /**
+     * La page d'arrivée (`/`) : aucun toy actif. Le menu des toys y est ouvert
+     * à demeure à la place du rack, la carte du toy n'a pas de bouton, et la
+     * carte « Rendu » n'est pas posée — il n'y a rien à rendre.
+     */
+    landing?: boolean;
     preview: Snippet;
-    rack: Snippet;
+    rack?: Snippet;
   };
 
   let {
@@ -70,10 +94,11 @@
     stamp,
     device = $bindable(),
     devices = DEVICES,
+    mode = $bindable("phone"),
     notice = "",
     dragging = false,
-    home = true,
     repo = "https://github.com/aero-md",
+    landing = false,
     preview,
     rack,
   }: Props = $props();
@@ -101,10 +126,26 @@
       : "",
   );
 
-  /* Le sélecteur ne se rend lui-même que si le choix est réel (voir
-     DeviceToggle) — connu d'ici aussi, pour ne pas poser le tiret de l'en-tête
-     devant un sélecteur qui restera vide. */
-  const showDeviceToggle = $derived(!!device && devices.length > 1);
+  /* --- le menu des toys ---
+     Ouvert d'office **sur la page d'arrivée seulement**, et à demeure : c'est
+     elle, `/`, qui dit « on arrive », pas le premier chargement d'onglet. Un
+     lien direct vers `/sonoglyph/` montre donc Sonoglyph, menu fermé.
+
+     Il y a eu une autre mécanique (28.11.2026) : la racine renvoyait sur le
+     premier toy avec un fragment `#menu` qui ouvrait la liste par-dessus. Elle
+     a sauté quand l'arrivée est devenue un état à part, sans toy actif. */
+  let menuOpen = $state(false);
+  const showMenu = $derived(landing || menuOpen);
+  let trigger = $state<HTMLElement>();
+
+  /* L'appareil des vignettes du menu : celui de la page quand elle laisse le
+     choix — le sélecteur écrit alors le réglage global, les deux sont donc le
+     même et le menu suit la bascule en direct — sinon le réglage global. Une
+     page qui force Phone (3) ne doit pas imposer ses vignettes de (3) à un
+     visiteur qui a retenu le (4a) Pro : c'est ce qu'il verra en choisissant. */
+  const menuDevice = $derived(
+    device && devices.length > 1 ? device : deviceById(readDevicePref()),
+  );
 </script>
 
 <span class="reg tl"></span>
@@ -113,39 +154,51 @@
 <span class="reg br"></span>
 
 <div class="page" class:dragging>
-  <header>
-    <!-- Registre « plaque d'instrument » : le nom, puis ce que fait l'outil.
-         Séparateur : la puce, pas le point médian — et c'est le seul séparateur
-         rond, ce qui est la règle de la page : le cercle est réservé aux points
-         et aux LEDs. -->
-    <div class="h-row">
-      <p class="sub meta"><span class="name">{title}</span> <span class="subtitle">• {sub}</span></p>
-      <div class="h-tools">
-        {#if home}
-          <a class="home" href="/">
-            {$_("common.home")}
-          </a>
-        {/if}
-        {#if home && showDeviceToggle}
-          <span class="h-sep" aria-hidden="true">—</span>
-        {/if}
-        {#if device}
-          <DeviceToggle bind:device {devices} />
+  <main>
+    <!-- En premier : en colonne unique c'est lui qu'épingle
+         `main > :first-child`. -->
+    {@render preview()}
+
+    <!-- La colonne de droite : la carte du toy, fixe, puis la zone des cartes
+         d'interaction — où la liste des toys vient se poser à leur place. -->
+    <div class="side">
+      <SwitchCard
+        {title}
+        {sub}
+        open={showMenu}
+        {landing}
+        bind:trigger
+        ontoggle={() => (menuOpen = !menuOpen)}
+      />
+
+      <div class="deck" class:covered={showMenu}>
+        <!-- La carte [00] « Rendu » est posée ici et non par chaque page :
+             elle est la même partout, et c'est la seule façon de le garantir.
+             Les cartes de la page commencent donc à [01]. -->
+        <div class="rack scroll">
+          {#if device && !landing}
+            <RenderCard bind:device {devices} bind:mode />
+          {/if}
+          {@render rack?.()}
+        </div>
+        <!-- Fondus du rack, voir `.edge` dans `app.css` : hors du rack, pour
+             ne pas défiler avec lui. -->
+        <span class="edge top"></span>
+        <span class="edge bottom"></span>
+
+        <!-- Sur grand écran la liste recouvre exactement cette zone — sous la
+             carte du toy, qui reste visible et la referme. En colonne unique
+             elle passe en plein écran. -->
+        {#if showMenu}
+          <ToyMenu
+            device={menuDevice}
+            {trigger}
+            pinned={landing}
+            onclose={() => (menuOpen = false)}
+          />
         {/if}
       </div>
     </div>
-  </header>
-
-  <main>
-    {@render preview()}
-
-    <div class="rack scroll">
-      {@render rack()}
-    </div>
-    <!-- Fondus du rack, voir `.edge` dans `app.css` : hors du rack, pour ne pas
-         défiler avec lui. -->
-    <span class="edge top"></span>
-    <span class="edge bottom"></span>
   </main>
 
   <footer>
@@ -167,13 +220,16 @@
   .page {
     position: relative;
     z-index: 2;
-    /* Suit la colonne de préview : 550 + 25,6 de gouttière + 467 de rack +
+    /* Suit la colonne de préview : 600 + 25,6 de gouttière + 467 de rack +
        76,8 de marges. Le rack est la grandeur qu'on protège — sous 430 px ses
-       libellés de curseur se cassent en deux lignes — donc rétrécir la préview
-       de 242 px rétrécit la page d'autant, et pas d'un pixel de plus. */
-    max-width: 1120px;
+       libellés de curseur se cassent en deux lignes — donc élargir la préview
+       de 50 px (30.11.2026) élargit la page d'autant, et pas d'un pixel de
+       plus. */
+    max-width: 1170px;
     margin: 0 auto;
-    padding: 0 2.4rem;
+    /* 2 rem en haut : la marge que donnait la barre supprimée, pour que la
+       page garde sa respiration et ses repères d'angle leur distance. */
+    padding: 2rem 2.4rem 0;
     height: 100dvh;
     display: flex;
     flex-direction: column;
@@ -187,94 +243,12 @@
     outline-offset: -12px;
   }
 
-  /* --- en-tête --- */
-  header {
-    flex: none;
-    border-bottom: 1px solid var(--line);
-    padding: 2rem 0 1rem;
-    margin-bottom: 1.6rem;
-  }
-
-  /* La bascule de thème est calée sur la ligne du sous-titre : même
-     construction que la ligne du pied. */
-  .h-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .sub {
-    margin: 0;
-    min-width: 0;
-    /* Le nom est deux fois plus haut que la ligne qui le porte : sans
-       interligne à 1, le `<p>` réserverait la hauteur du 1,5rem multipliée par
-       l'interligne du corps et l'en-tête gagnerait une bande de vide. */
-    line-height: 1;
-  }
-
-  /* Le seul mot de la page qui ne soit pas à chasse fixe — donc pas d'espacement
-     de lettres ni de capitales forcées : c'est la serif qui fait le titre, pas
-     l'habillage `.meta` qu'il faut ici défaire. */
-  .name {
-    font-family: var(--serif);
-    font-size: 1.5rem;
-    font-weight: 500;
-    letter-spacing: normal;
-    text-transform: none;
-    color: var(--ink);
-  }
-
-  /* En-tête : accueil, tiret de séparation puis sélecteur d'appareil — dans
-     cet ordre, l'accueil quitte l'instrument pendant que le reste y règle
-     l'appareil qu'on regarde. */
-  .h-tools {
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-  }
-
-  /* Même rangée que `.h-tools`, redescendue au pied : thème et langue y sont
-     restés seuls quand l'accueil est remonté à côté du sélecteur d'appareil
-     (changement structurel, 2026-09-22). */
+  /* Thème et langue, au pied depuis le 2026-09-22. */
   .f-tools {
     flex: none;
     display: flex;
     align-items: center;
     gap: 0.6rem;
-  }
-
-  /* Même gabarit que les boutons du sélecteur d'appareil voisin — même
-     padding, même chasse de texte — pour que la rangée lise comme un seul
-     groupe de commandes plutôt que deux tailles de bouton cousues ensemble. */
-  .home {
-    background: var(--seg-track);
-    border-radius: 0.7rem;
-    padding: 0.55rem 0.9rem;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--dim);
-    white-space: nowrap;
-    transition:
-      color 0.12s,
-      background 0.12s;
-  }
-
-  .home:hover,
-  .home:focus-visible {
-    color: var(--ink);
-    background: var(--seg-hover);
-    text-decoration: none;
-  }
-
-  /* Le seul tiret long de la page : la puce du sous-titre marque une pause
-     dans la phrase, celui-ci sépare deux commandes qui n'ont rien à faire
-     ensemble — l'accueil quitte l'outil, le sélecteur choisit l'appareil. */
-  .h-sep {
-    color: var(--faint);
-    font-size: 11px;
   }
 
   /* --- corps --- */
@@ -287,22 +261,46 @@
     flex: 1 1 auto;
     min-height: 0;
     display: grid;
-    /* 550 px. Ce n'est pas la largeur d'un dos mais un plafond posé sur la
-       colonne : au-delà, le téléphone dépassait la hauteur d'un écran 1080 et
-       s'y faisait rogner du tiers, pour un rendu qui paraissait affiché à la
-       loupe. Les appareils portent une largeur qui tient dessous — voir
-       frameWidth dans devices.ts — et se centrent dans la colonne. */
-    grid-template-columns: minmax(0, 550px) minmax(300px, 1fr);
+    /* 600 px : la largeur où le (3) tombe juste en cellule de 6 px, avec le
+       même cerne relatif qu'à 500 en cellule de 5 (30.11.2026, voir
+       frameWidth dans devices.ts). Valait 550, plafond posé pour que le
+       téléphone tienne sur un écran 1080 — il y est maintenant rogné par le
+       bas, avec fondu. Les appareils portent une largeur qui tient dessous et
+       se centrent dans la colonne. */
+    grid-template-columns: minmax(0, 600px) minmax(300px, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 1.6rem;
   }
 
-  /* Fondus haut et bas du rack : une bande absolue par bord, placée dans la
-     cellule du rack (colonne 2) — `main` est positionné, donc c'est cette
-     cellule qui leur sert de bloc conteneur. */
-  .edge {
-    grid-column: 2;
-    grid-row: 1;
+  /* La colonne de droite : la carte du toy, qui ne défile pas, puis la zone
+     des cartes, qui prend le reste. `min-height: 0` aux deux étages, sinon le
+     rack pousserait la colonne au lieu de défiler. */
+  .side {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* Bloc conteneur des fondus du rack et de la liste des toys : les deux s'y
+     posent en absolu, exactement sur la zone des cartes. */
+  .deck {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Liste ouverte : les cartes cèdent la place, elles ne restent pas sous le
+     verre. Elles dépassaient sinon aux angles arrondis de la liste — le filet
+     rouge d'une carte `cta` coupée par le bas en particulier. `visibility` et
+     non `display` : le rack garde sa hauteur et sa position de défilement, on
+     le retrouve tel quel en refermant. */
+  .deck.covered > .rack,
+  .deck.covered > .edge {
+    visibility: hidden;
   }
 
   /* Le seul élément qui défile. Aucun masque ni opacité ici : un masque sur un
@@ -315,6 +313,7 @@
     flex-direction: column;
     gap: 1rem;
     min-width: 0;
+    min-height: 0;
     overflow-y: auto;
     /* L'arrondi sous-pixel du flex + gap accumulé fait parfois tomber le bas
        de `scrollHeight` un poil avant la bordure de la dernière carte, qui se
@@ -385,9 +384,10 @@
      Deux seuils, dont un qui regarde la **forme** de la fenêtre et pas seulement
      sa largeur :
 
-     - 960 px : plancher dur. En dessous, 550 de préview + 25,6 de gouttière +
-       les 300 px minimum du rack + 76,8 de marges ne tiennent plus (952,4).
-     - 1080 px **et fenêtre pas plus large que 5/4** : entre les deux, la grille
+     - 1010 px : plancher dur. En dessous, 600 de préview + 25,6 de gouttière +
+       les 300 px minimum du rack + 76,8 de marges ne tiennent plus (1002,4) :
+       la colonne de préview rétrécirait, et la cellule du (3) avec.
+     - 1130 px **et fenêtre pas plus large que 5/4** : entre les deux, la grille
        rentre mais le rack passe sous ~430 px. On n'y bascule que si la fenêtre
        est carrée ou portrait. Un portable — 1024 ou 1280 de large pour 640 à
        800 de haut — reste en deux colonnes : il y était envoyé en colonne unique
@@ -396,24 +396,13 @@
 
      Voir FLOOR / COMFY / LANDSCAPE dans Preview, qui doublent ces seuils côté
      script, et le même bloc dans PreviewPane. */
-  @media (max-width: 960px), (max-width: 1080px) and (max-aspect-ratio: 5 / 4) {
+  @media (max-width: 1010px), (max-width: 1130px) and (max-aspect-ratio: 5 / 4) {
+    /* Pas de marge en haut : la bande de préview épinglée ouvre la page et
+       porte son propre rembourrage. */
     .page {
       height: auto;
       overflow: visible;
       padding: 0 1.2rem 2.5rem;
-    }
-
-    /* L'en-tête défile : collant il ferait 160 px volés à la bande de préview,
-       qui est la seule chose qui doit rester à l'écran. */
-    header {
-      padding-top: 1.2rem;
-    }
-
-    /* Le sous-titre explique le toy en une phrase — utile sur grand écran, à
-       côté du nom, mais en mobile il ne fait que pousser le sélecteur
-       d'appareil hors de la première ligne visible. Le nom seul suffit. */
-    .subtitle {
-      display: none;
     }
 
     main {
@@ -445,6 +434,12 @@
 
     .edge {
       display: none;
+    }
+
+    /* Le rack et la carte du toy suivent le flux de la page sous la bande.
+       La liste des toys, elle, passe en plein écran (voir `ToyMenu`). */
+    .deck {
+      display: block;
     }
   }
 </style>

@@ -1,11 +1,14 @@
 /**
- * La secousse — la commande du toy, telle qu'un navigateur peut la rendre.
+ * La secousse — la commande d'un toy, telle qu'un navigateur peut la rendre.
  *
- * Sur l'appareil, le toy lit l'accéléromètre : le dé se relance en secouant le
- * téléphone. La page peut faire la même chose, à une condition — être ouverte sur
- * un téléphone. C'est le cas qui compte : `glyph.suns.red` se visite depuis le
- * Nothing qu'on a en main, et secouer celui-ci relance le dé de la préview comme
- * il relancerait celui du toy.
+ * Sur l'appareil, le toy lit l'accéléromètre : le dé se relance, la bille de la
+ * roulette part, en secouant le téléphone. La page peut faire la même chose, à
+ * une condition — être ouverte sur un téléphone. C'est le cas qui compte :
+ * `glyph.suns.red` se visite depuis le Nothing qu'on a en main, et secouer
+ * celui-ci relance la préview comme il relancerait le toy.
+ *
+ * Né dans Just a dice, sorti dans `$lib` quand la roulette en a eu besoin : un
+ * détecteur de secousse n'a rien de propre à un dé.
  *
  * Ailleurs, il n'y a pas de capteur, et le rack porte un bouton qui simule la
  * secousse. Ce n'est pas un pis-aller déguisé : l'état du capteur est affiché tel

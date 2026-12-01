@@ -77,19 +77,19 @@ de sa hauteur**.
 | Repère | Phone (3) | Phone (4a) Pro |
 |---|---:|---:|
 | Photo | `phone3-back.webp` | `phone4apro-back.webp` |
-| Cadre | 704 × 913 | 704 × 913 |
+| Cadre (téléphone entier, 29.11.2026) | 704 × 1473 | 704 × 1452 |
 | Corps dans le cadre | 98,3 % | 98,3 % |
 | Hublot — diamètre inscrit | 26,49 % | 33,66 % |
-| Hublot — centre | 79,69 % / 15,43 % | 68,96 % / 23,00 % |
-| Cerne (`margin`) | 0,75 LED | 1,5 LED |
+| Hublot — centre (px du cadre) | 561 / 140,9 | 485,5 / 210 |
+| Cerne (`margin`) | 0,75 LED | 1,0 LED |
 | Part de LED dans le pas (`duty`) | 0,72 | 13/16 |
-| Largeur de rendu (`frameWidth`) | 500 px | 522 px |
-| → hublot obtenu | 132,45 px | 175,71 px |
-| → champ de LEDs | 125 px | 143 px |
-| → cellule obtenue | 5 px | 11 px |
-| → cerne obtenu | 3,73 px | 16,35 px |
-| → LED / écart | 4 / 1 px | 9 / 2 px |
-| Glyph Button — centre | 84,53 % / 74,82 % | — (il n'y en a pas) |
+| Largeur de rendu (`frameWidth`, 30.11.2026) | 600 px | 595,83 px (550 × 13/12) |
+| → hublot obtenu | 158,94 px | 200,56 px |
+| → champ de LEDs | 150 px | 169 px |
+| → cellule obtenue | 6 px | 13 px |
+| → cerne obtenu | 4,47 px = 0,745 cellule | 15,78 px = 1,214 cellule |
+| → LED / écart | 4 / 2 px | 11 / 2 px |
+| Glyph Button — centre (px du cadre) | 595,1 / 683,1 | — (il n'y en a pas) |
 
 #### Une largeur de rendu par appareil
 
@@ -101,10 +101,26 @@ cerne — elles ne peuvent pas tomber juste à la même largeur, et le constater
 coûté plusieurs allers-retours.
 
 Chaque valeur est choisie pour que la cellule tombe sur un entier **et** que le
-cerne tombe sur la consigne : 500 px donne au (3) un hublot de 132,45 pour un
-champ de 125 (25 cellules de 5 px), soit 3,73 px de cerne ; 522 px donne au
-(4a) Pro un hublot de 175,71 pour un champ de 143 (13 cellules de 11 px), soit
-16,35 px. Les deux dos se centrent dans la colonne, qui les plafonne à 550 px.
+cerne tombe sur la consigne.
+
+**Depuis le 30.11.2026, le cerne se raisonne en fraction de cellule**, jamais
+en pixels — un cerne de 4 px ne dit rien tant qu'on ne sait pas sur quelle
+cellule il est pris. On choisit la cellule, et la largeur s'en déduit pour que
+`disque / cellule` ne bouge pas :
+
+| | (3) | (4a) Pro |
+|---|---:|---:|
+| Avant | 500 px, cellule 5, cerne 0,745 | 550 px (plafond de colonne), cellule 12, cerne 1,2138 |
+| Après | 600 px, cellule 6, cerne 0,745 | 595,83 px, cellule 13, cerne 1,2138 |
+| Cellule suivante | 700 px, cellule 7 | 641,67 px, cellule 14 |
+
+Le (3) monte d'un cran de cellule, ce qui fixe la colonne à 600 ; le (4a) Pro
+prend la largeur la plus proche des 600 qui garde son cerne. Les deux dos sont
+de nouveau affichés à 0,7 % l'un de l'autre, et se centrent dans la colonne.
+
+Le `frameWidth` de 560 que portait le (4a) Pro avant n'a **jamais été
+affiché** : la colonne le plafonnait à 550 (`min(frameWidth, colonne)`), donc
+cellule 12 et non 13. C'est le cerne réellement affiché qui a été conservé.
 
 ##### Le cerne du (3) a été divisé par deux, celui du (4a) Pro non
 
@@ -132,13 +148,15 @@ Les deux restent au-dessus du plancher géométrique (0,576 et 0,610, voir
 `cerneMin`) : aucun coin de LED ne sort du hublot. Vérifié stable en `dpr` 1, 2
 et 3.
 
-Le prix est assumé : **les deux dos ne sont plus affichés à la même taille**, on
-ne peut donc plus comparer les deux matrices à l'échelle. C'est la lisibilité de
-chacune qui a été retenue. Depuis le passage de la colonne à 550 px les deux
-largeurs tombent à 1 % l'une de l'autre, mais c'est une coïncidence de
-quantification et non un invariant — ne rien bâtir dessus.
+#### Pourquoi la colonne fait 600 px
 
-#### Pourquoi la colonne plafonne à 550 px
+Depuis le 30.11.2026 : c'est la largeur où le (3) tombe juste en cellule de
+6 px, au cerne relatif qu'il avait en cellule de 5 (voir plus haut). Le prix :
+le téléphone fait 1255 px de haut, il est rogné par le bas avec fondu sur un
+écran 1080, et même sur un 1440 selon la place laissée par le navigateur. Le
+hublot et le Glyph Button restent dans le haut, hors de la coupe.
+
+Ce qui suit est l'historique du plafond à 550.
 
 Elle a valu 792, la largeur du plus large des deux dos. Le cadre est en 704/913,
 donc un dos de 792 px fait **1027 px de haut** : sur un écran 1080, la mise en
@@ -247,8 +265,7 @@ corps égale — 35,62 % contre 26,49 %. La presse de lancement annonçait +57 %
 la photo dit autre chose, et c'est elle qui pilote le rendu.
 
 Le (4a) Pro **n'a pas de Glyph Button**. Son profil n'a donc pas de champ
-`button`, et la comparaison avant/après y bascule sur un bouton en barre sous la
-préview (§ 5.4). La capsule visible sous la matrice n'en est pas un.
+`button`. La capsule visible sous la matrice n'en est pas un.
 
 La hauteur de bande gardée en colonne unique se **dérive** du bas du disque
 (`previewBand`) au lieu d'être posée en dur : le (4a) Pro porte une matrice plus
@@ -580,35 +597,14 @@ pointBlanc = min(1, hi + 0,01)
 Le balayage doit ignorer les cellules hors disque : elles valent toujours 0 et
 cloueraient le point noir à 0 quelle que soit l'image.
 
-### 5.4 Comparaison avant / après
+### 5.4 Comparaison avant / après — retirée
 
-Maintenir le **Glyph Button** ou le bouton **Maintenir** en barre affiche le
-rendu de référence : mêmes réglages de **cadrage**, tout le reste aux valeurs
-par défaut. C'est ce que donnerait l'image sans aucun réglage tonal — pas
-l'image d'origine, qui n'aurait pas le même cadrage et ne serait donc pas
-comparable.
-
-**La comparaison n'existe qu'en mode téléphone.** Le Glyph Button quand le profil
-en déclare un ; le bouton en barre sous la préview sinon, comme sur le (4a) Pro.
-La fonction ne dépend donc d'aucun bouton physique, mais elle dépend du mode.
-
-Rien en mode grand. Ce mode ne prétend pas émuler l'appareil — il sert à lire LED
-par LED ce que fait un réglage, pas à juger un rendu d'ensemble, et c'est sur le
-téléphone que l'A/B veut dire quelque chose. La barre n'y ajoutait qu'une ligne
-de chrome sous un disque déjà contraint en hauteur par la colonne.
-
-Le relâchement, la sortie du pointeur et l'annulation du geste par le
-navigateur reviennent tous au rendu courant. Au clavier, `Entrée` / `Espace`
-maintiennent tant que la touche est enfoncée.
-
-Sans image, il n'y a rien à comparer : le bouton est désactivé et le rappel
-« maintenir » n'est pas affiché — une légende qui promet une action que le
-bouton ne rend pas se lit comme un bug.
-
-À noter que tant qu'**aucun réglage tonal n'a été touché**, la référence est
-identique au rendu courant au dither près, et maintenir ne montre donc presque
-rien. C'est correct, pas une panne : la comparaison n'a de contenu qu'une fois
-qu'il y a quelque chose à comparer.
+**Retirée entièrement le 30.11.2026.** Maintenir le Glyph Button, ou la barre
+« Maintenir : avant / après » sous la préview, affichait le rendu de
+référence — même cadrage, tonalité au repos, sans dither. Rôle du bouton,
+barre, trame de comparaison et clés i18n (`common.button.holdLabel`, `raw`,
+`holdAb`) sont partis ensemble. Le Glyph Button ne porte plus que l'appui long
+des toys qui en ont un ; sur GlyphCast, il est éteint.
 
 ### 5.5 Préview
 
@@ -625,6 +621,15 @@ Le dos est large de `min(frameWidth de l'appareil, largeur de colonne)` — voir
 § 2.1, la valeur est choisie par appareil pour ce qu'elle donne comme taille de
 LED, pas pour l'encombrement. La préview ne prétend donc plus rendre l'appareil
 à sa taille physique, elle le rend à la taille où sa matrice se lit.
+
+**La réduction de la photo est faite par la page, pas par le navigateur**
+(30.11.2026, `photo.ts`). Les dos de 704 px s'affichent à 600 et 595,83 : Chrome
+réduit au bilinéaire sans préfiltre, ce qui crénelait le contour et les stries
+du métal brossé. Quand la largeur affichée en px physiques est sous la largeur
+native, la photo est rééchantillonnée en Lanczos-3 (alpha prémultiplié) et posée
+dans un canvas en 1:1 sur le cadre recalé. L'`<img>` reste dessous — texte de
+remplacement, premier affichage, et agrandissement (dpr ≥ 1,2), qu'elle fait
+proprement seule. ~50 ms par appareil sur un poste de bureau, mis en cache.
 
 **Le téléphone n'est jamais réduit pour tenir en hauteur** — le rétrécir
 viderait le mode de son sens. Quand la place manque il est **rogné par le
@@ -839,11 +844,9 @@ pas dans le CSS : le composant de préview ne connaît aucun chiffre.
 
 Le relevé du (3) vient de `SPECS-PREVIEW.md` du repo GlyphLapse, asset
 `phone3-back.webp` partagé. Celui du (4a) Pro est mesuré sur sa photo (§ 2.1).
-Cadre en `aspect-ratio: 704/913` dans les deux cas, rendu au plus à 576 px de
-large.
-
-Le rappel « maintenir » se pose à gauche du Glyph Button, à une cote dérivée de
-la sienne. Le seul appareil qui en porte un l'a à droite du dos.
+Cadre en `aspect-ratio: 704/1473` pour le (3), `704/1452` pour le (4a) Pro —
+le téléphone entier depuis le 29.11.2026, il était coupé à 704/913 avant —,
+rendu au plus à 576 px de large.
 
 ### 5.6 Lectures
 
@@ -881,8 +884,8 @@ Deux conditions, en OU :
 
 | Seuil | Condition | Pourquoi |
 |---|---|---|
-| `max-width: 960px` | plancher dur | 550 de préview + 25,6 de gouttière + les 300 px minimum du rack + 76,8 de marges font 952,4. En dessous la grille déborde au lieu de passer en colonne. |
-| `max-width: 1080px` **et** `max-aspect-ratio: 5/4` | confort | entre les deux la grille rentre, mais le rack passe sous ~430 px et ses libellés de curseur se cassent en deux lignes. On n'y bascule que si la fenêtre est carrée ou en portrait. |
+| `max-width: 1010px` | plancher dur | 600 de préview + 25,6 de gouttière + les 300 px minimum du rack + 76,8 de marges font 1002,4. En dessous la colonne de préview rétrécirait, et la cellule du (3) avec. (960 tant que la colonne faisait 550.) |
+| `max-width: 1130px` **et** `max-aspect-ratio: 5/4` | confort | entre les deux la grille rentre, mais le rack passe sous ~430 px et ses libellés de curseur se cassent en deux lignes. On n'y bascule que si la fenêtre est carrée ou en portrait. |
 
 Le seuil a longtemps été une largeur seule, à 1200 px. C'était le mauvais
 critère : un portable large de 1024 ou 1280 px pour 640 à 800 de haut y était
@@ -901,9 +904,9 @@ Le script double la condition (`FLOOR` / `COMFY` / `LANDSCAPE` dans `Preview`) :
 les deux **doivent** basculer sur la même fenêtre, sinon la bande se plafonne
 sans que la mise en page ait changé.
 
-La page elle-même plafonne à **1120 px** — 550 + 25,6 + 467 de rack + 76,8 de
-marges. Le rack est la grandeur qu'on protège, donc rétrécir la préview de 242 px
-a rétréci la page d'autant et pas d'un pixel de plus.
+La page elle-même plafonne à **1170 px** — 600 + 25,6 + 467 de rack + 76,8 de
+marges. Le rack est la grandeur qu'on protège, donc élargir la préview de 50 px
+(30.11.2026) a élargi la page d'autant et pas d'un pixel de plus.
 
 ##### La bande ne dépend pas du mode
 
@@ -938,10 +941,6 @@ multiple entier de sa cellule, donc presque toujours un peu plus court que la
 bande — sur un `max-height` le cadre se serait recollé à lui et la colonne aurait
 encore sauté d'une quinzaine de pixels à la bascule. Le mou tombe sous le disque,
 où il ne se voit pas : fond transparent, cadre aligné en haut.
-
-**Reste une différence sur le (4a) Pro** : son bouton A/B en barre n'existe qu'en
-mode téléphone (§ 5.4), donc son conteneur y est 40 px plus haut. La bande, elle,
-est bien identique. Le (3), qui porte l'A/B sur son Glyph Button, n'a aucun écart.
 
 #### Défilement du rack
 

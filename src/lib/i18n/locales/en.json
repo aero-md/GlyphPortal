@@ -7,6 +7,12 @@
       "dark": "Dark"
     },
     "home": "Home",
+    "menu": {
+      "label": "Toys and tools",
+      "switch": "{name}, switch toy",
+      "button": "Toys",
+      "close": "Close"
+    },
     "spec": "Row-major {size}×{size}, values 0-255, circular mask r = {radius} → {leds} LEDs.",
     "photoAlt": "Back of a {device}",
     "kind": {
@@ -24,7 +30,7 @@
     "pane": {
       "device": "Device",
       "render": "Render",
-      "scale": "Preview scale",
+      "style": "Style",
       "phone": "Phone",
       "large": "Large",
       "led": "LED rendering",
@@ -32,13 +38,7 @@
       "soft": "Soft"
     },
     "button": {
-      "longPress": "Long press",
-      "pressLabel": "Glyph Button — hold to simulate the long press",
-      "holdLabel": "Glyph Button — hold to compare with the unprocessed render",
-      "tooShort": "Hold →",
-      "raw": "Raw render",
-      "hold": "Hold",
-      "holdAb": "Hold: before / after"
+      "pressLabel": "Glyph Button — hold to simulate the long press"
     },
     "slider": {
       "reset": "Back to rest"
@@ -47,15 +47,15 @@
   "home": {
     "description": "A collection of Aéro's works around the Glyph Matrix of the Nothing Phone (3) and (4a) Pro. Glyph toys faithfully simulated in the browser, plus the tools that go with them.",
     "intro": "Index of work around the <b>Glyph Matrix</b>.",
+    "pick": "Pick a toy",
     "soon": "coming",
     "phone3only": "Exclusive to Phone (3)",
     "lines": {
-      "glyphslot": "A pixelated slot machine",
+      "glyphslot": "A pixelated slot machine, and its roulette",
       "glyphlapse": "A visualisation of time passing",
       "sonoglyph": "The sound of the mic, measured and drawn with a handful of pixels",
       "justadice": "A die with several shapes. Thrown with a shake",
-      "gforce": "A car accelerometer, inspired by sports cars",
-      "float": "A bubble level and a compass. Minimal and effective",
+      "float": "A bubble level, a compass and a G-Meter. Minimal and effective",
       "altclock": "An alternative clock, in three typefaces",
       "haloglyph": "Future app that will hold the glyph toys, and let you run the glyph matrix as a home screen widget",
       "glyphcast": "Turns an image into a Glyph Matrix render"
@@ -146,7 +146,6 @@
   "glyphlapse": {
     "description": "Preview of the GlyphLapse Glyph Toy: time passing, broken down on the Glyph Matrix of the Nothing Phone (3).",
     "sub": "A visualisation of time passing",
-    "action": "Next lapse",
     "formats": [
       "Dense",
       "Compact",
@@ -174,16 +173,6 @@
       "christmas": "Christmas",
       "y2k": "Year 2000",
       "inFiveSeconds": "In 5 s"
-    },
-    "onlyOne": "Only one lapse enabled — the toy has nowhere to switch to",
-    "lapse": {
-      "title": "Displayed lapse",
-      "stat": "{enabled} / {total} enabled",
-      "seg": "Lapse",
-      "enabled": "Enabled — in the rotation",
-      "disabled": "Disabled",
-      "note1": "A long press on the Glyph Button moves to the next enabled lapse. Lapse <b>I</b> cannot be disabled: a toy with no active lapse would have nothing to show.",
-      "note2": "The selected tab <b>is</b> the one the toy displays: there is no lapse you configure on one side and another that runs on the other. That is how the settings app behaves — picking a tab switches the toy."
     },
     "deadline": {
       "title": "Deadline",
@@ -215,8 +204,14 @@
     }
   },
   "glyphslot": {
-    "description": "Preview of the GlyphSlot Glyph Toy: a slot machine on the Glyph Matrix of the Nothing Phone (3).",
-    "sub": "A pixelated slot machine",
+    "description": "Preview of the GlyphSlot Glyph Toy: a slot machine, with roulette and blackjack as alternate modes, on the Glyph Matrix of the Nothing Phone (3).",
+    "sub": "Slot machine, roulette and blackjack",
+    "games": {
+      "seg": "Game",
+      "slot": "Slot machine",
+      "roulette": "Roulette",
+      "blackjack": "Blackjack"
+    },
     "symbols": [
       "Seven",
       "Cherry",
@@ -225,7 +220,7 @@
       "Bell"
     ],
     "status": {
-      "idle": "Long-press the Glyph Button to spin",
+      "idle": "Shake the phone to spin",
       "spinning": "Spinning — the reels are running…",
       "reel": "Reel {n} stopped…",
       "jackpot": "JACKPOT 777",
@@ -241,25 +236,108 @@
     "spinCard": {
       "title": "Spin",
       "running": "running",
-      "idle": "at rest",
-      "busy": "Running…",
-      "spin": "Spin",
+      "idle": "listening",
+      "shake": "Shake",
+      "force": "Force a result",
       "forceWin": "Force a win",
       "forceJackpot": "Force the 777",
       "note1": "The two forcing buttons do not exist on the toy: they are here to see the effects without waiting. A jackpot lands at <b>5 %</b>, a plain win at <b>15 %</b> — checking that a seven-second animation reads well by rolling for it is no way to work.",
-      "note2": "On the device the only control is a long press on the Glyph Button. Holding the one in the photo for 450 ms does the same thing."
+      "note2": "On the device, <b>shaking the phone</b> spins the machine, launches the ball, or deals. A <b>long press on the Glyph Button</b> moves on to the next game, like the game selector above. No need to wait for the effects to end: you can play again as soon as the last reel stops, the ball settles, or the hand is decided."
+    },
+    "sensor": {
+      "label": "Motion sensor",
+      "enable": "Enable",
+      "state": {
+        "unsupported": "not available in this browser",
+        "off": "off",
+        "denied": "denied",
+        "listening": "waiting…",
+        "live": "active, shake to spin",
+        "silent": "silent here, the Shake button stands in"
+      }
     },
     "roll": {
       "title": "Last spin",
       "symbols": "Symbols",
       "result": "Result",
       "note": "The payline is the central seven-row window. Neighbouring symbols stay lit at a fifth of the intensity: that is what makes it read as a window onto a spinning band rather than three independent cells."
+    },
+    "roulette": {
+      "colors": {
+        "red": "Red",
+        "black": "Black",
+        "zero": "Zero"
+      },
+      "status": {
+        "launch": "Launching…",
+        "track": "The ball is spinning…",
+        "drop": "No more bets",
+        "bounce": "Bounce {n}…",
+        "landed": "Settled after {hops, plural, one {# bounce} other {# bounces}}",
+        "result": "Shake to spin again"
+      },
+      "reject": {
+        "spinning": "The ball is still spinning"
+      },
+      "forceNote": "These buttons don't exist on the toy: they are here to see a given colour without waiting for it. The number is <b>drawn at the start</b> anyway. The animation doesn't discover it, it leads to it.",
+      "last": {
+        "title": "Last spin",
+        "number": "Number",
+        "color": "Colour",
+        "hops": "Bounces",
+        "history": "History",
+        "note": "Red or black is never written on the matrix, which has a single colour: the bar under the number is solid for red, outlined for black. Zero has none."
+      }
+    },
+    "blackjack": {
+      "hit": "Hit",
+      "yourTurn": "your move",
+      "status": {
+        "idle": "Shake the phone to deal",
+        "deal": "Dealing…",
+        "player": "{hand} — shake to hit, wait to stand",
+        "dealer": "The dealer plays…"
+      },
+      "reject": {
+        "deal": "The dealer is dealing",
+        "dealer": "The dealer is playing",
+        "hand": "A hand is in play"
+      },
+      "result": {
+        "natural": "Blackjack!",
+        "bothNatural": "Blackjack on both sides: push",
+        "dealerNatural": "Dealer blackjack: you lose",
+        "bust": "{p}: bust, you lose",
+        "dealerBust": "Dealer busts at {d}: you win",
+        "higher": "{p} against {d}: you win",
+        "lower": "{p} against {d}: you lose",
+        "equal": "{p} each: push"
+      },
+      "outcome": {
+        "blackjack": "Blackjack",
+        "win": "Won",
+        "push": "Push",
+        "lose": "Lost"
+      },
+      "forceNatural": "Blackjack",
+      "forceDealer": "Dealer blackjack",
+      "forceNote": "These buttons don't exist on the toy: they deal a blackjack to one side or the other, to see it settled without waiting for one. Everything the dealer does is <b>drawn in advance</b> — the moment you stand, not card by card.",
+      "last": {
+        "title": "Last hand",
+        "dealer": "Dealer",
+        "player": "You",
+        "note": "On the matrix, the dealer on top, you below, and between the two the thinking-time bar: shaking draws a card and refills it, letting it run out means you stand. Face cards show as 10, the ace as A. The dealer draws to 16 and stands on all 17s."
+      },
+      "tally": {
+        "win": "Won",
+        "push": "Push",
+        "lose": "Lost"
+      }
     }
   },
   "justadice": {
     "description": "Preview of the Just a dice Glyph Toy: a die thrown with a shake on the Glyph Matrix of a Nothing Phone.",
     "sub": "A die with several shapes",
-    "action": "Next die",
     "dieSeg": "Die",
     "solids": {
       "d6": "cube",
@@ -335,9 +413,6 @@
         "note": "Reference: A-weighting is 0 dB there"
       }
     },
-    "action": {
-      "next": "Next mode"
-    },
     "notice": {
       "micOpen": "Mic open — browser processing disabled",
       "micRefused": "Mic refused: {reason}",
@@ -366,41 +441,29 @@
       "note": "The setting is in dB(A) and not dBFS: the gain makes up for what the weighting will take off the chosen timbre, measured when the timbre changes. Without that compensation the slider would lie by 9 dB between the sine and the traffic."
     }
   },
-  "gforce": {
-    "description": "Preview of G-Forces, Haloglyph's car accelerometer: a ball that shows what you're feeling right now, four peaks that show what the drive threw at you.",
-    "sub": "A car accelerometer",
-    "action": "Next dial",
-    "modes": {
-      "vif": "Live",
-      "pics": "Peaks"
-    },
-    "pad": {
-      "title": "Acceleration",
-      "seg": "Dial",
-      "label": "Simulated push",
-      "note1": "The pad simulates the push a corner or a braking would give you — toward the top is braking. On the device it is the phone's accelerometer, projected onto the horizontal plane to cancel out the mount's tilt."
-    },
-    "peaks": {
-      "title": "Drive peaks",
-      "stat": "front {front} · rear {rear}",
-      "reset": "Clear peaks",
-      "note1": "Peaks are not kept: on the device as here, closing the toy clears them — a peak is the story of a drive, not a record."
-    }
-  },
   "float": {
-    "description": "Preview of Float, Haloglyph's bubble level and compass: a logarithmic scale that makes a tenth of a degree visible, and a four-letter rose.",
-    "sub": "A level and a compass",
-    "action": "Next instrument",
+    "description": "Preview of Float, Haloglyph's bubble level, compass and G-Meter: a logarithmic scale that makes a tenth of a degree visible, a four-letter rose, and a car accelerometer — a ball that shows what you're feeling right now, four peaks that show what the drive threw at you.",
+    "sub": "A level, a compass and a G-Meter",
     "modes": {
       "niveau": "Level",
-      "boussole": "Compass"
+      "boussole": "Compass",
+      "vif": "Live",
+      "pics": "Peaks"
     },
     "instrument": {
       "title": "Displayed instrument",
       "seg": "Instrument",
       "tilt": "Simulated tilt",
       "heading": "Simulated heading",
-      "note1": "The pad simulates the phone's pose: flat at the centre, standing on edge at the rim — which is what flips the level from the flat regime to the plumb one, as on the device."
+      "push": "Simulated push",
+      "note1": "The pad simulates the phone's pose: flat at the centre, standing on edge at the rim — which is what flips the level from the flat regime to the plumb one, as on the device.",
+      "note2": "The pad simulates the push a corner or a braking would give you — toward the top is braking. On the device it is the phone's accelerometer, projected onto the horizontal plane to cancel out the mount's tilt."
+    },
+    "peaks": {
+      "title": "Drive peaks",
+      "stat": "front {front} · rear {rear}",
+      "reset": "Clear peaks",
+      "note1": "Peaks are not kept: on the device as here, closing the toy clears them — switching to the level or the compass doesn't. A peak is the story of a drive, not a record."
     }
   },
   "altclock": {
@@ -421,9 +484,9 @@
     "description": "Haloglyph: the pack that bundles this repo's Glyph toys into one Android app for the Glyph Matrix of the Nothing Phone (3), and into a widget that emulates it elsewhere.",
     "sub": "The pack that bundles the toys",
     "pitch": {
-      "stat": "6 toys",
+      "stat": "5 toys",
       "note1": "<b>HALOGLYPH</b> bundles this repo's Glyph toys into a single Android app: on the Glyph Matrix of the Nothing Phone (3) through Glyph Interface, and — lacking a matrix — into a home-screen widget that emulates it pixel for pixel on any other phone.",
-      "note2": "Still a draft: the six toys are written, registered with the system, and already running in the widget, but the pack isn't published. Glyphslot isn't part of it — a slot machine forces a rating that would contaminate the rest of the pack — and stays a repo of its own.",
+      "note2": "Still a draft: the five toys are written, registered with the system, and already running in the widget, but the pack isn't published. Glyphslot isn't part of it — a slot machine forces a rating that would contaminate the rest of the pack — and stays a repo of its own.",
       "repo": "View the repo"
     },
     "toys": {
@@ -432,8 +495,7 @@
       "glyphlapse": "A time counter: up to five deadlines, as a ring or an hourglass.",
       "justadice": "d6, d10, d12, d20 tracked in quaternions — shake to throw.",
       "sonoglyph": "The mic on the matrix, as spectrum, needle, or wave.",
-      "float": "A bubble level on a logarithmic scale, and a compass as second instrument.",
-      "gforce": "A car accelerometer: a ball for right now, four peaks for the drive.",
+      "float": "A bubble level on a logarithmic scale, a compass, and a car G-Meter: a ball for right now, four peaks for the drive.",
       "altclock": "An alternative clock: the time in big digits, in three typefaces."
     },
     "widget": {

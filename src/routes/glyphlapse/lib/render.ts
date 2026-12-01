@@ -30,9 +30,12 @@ const DIAG_LEVEL = 0.04;
 /** Lignes `x + y` sur lesquelles le front diagonal monte de 0 au niveau du fond. */
 const DIAG_SOFT = 3;
 
-/** Durées des deux glissements, en secondes. */
+/**
+ * Durée du glissement de changement de format, en secondes. Celui de
+ * changement de lapse (0,35 s) est parti avec les lapses multiples de la
+ * préview, le 28.11.2026 — voir `Lapse` dans `lapse.ts`.
+ */
 export const FMT_SLIDE = 0.3;
-export const LAPSE_SLIDE = 0.35;
 
 /**
  * L'icône « minute » du cadran compact — remplace l'apostrophe de
@@ -121,10 +124,9 @@ export class LapseRenderer {
 
     let g = this.grid.g;
 
-    /* Glissement horizontal : l'ancien format — ou l'ancien lapse — sort par la
-       gauche pendant que le nouveau entre par la droite. Un seul mouvement pour
-       deux causes différentes, parce que c'est le même geste : on remplace ce
-       qui est affiché par autre chose du même ordre. */
+    /* Glissement horizontal : l'ancien format sort par la gauche pendant que le
+       nouveau entre par la droite. Sur l'appareil le même geste sert aussi au
+       changement de lapse ; la préview n'en a plus qu'un. */
     if (slide) {
       const e = 1 - Math.pow(1 - slide.progress, 3);
       const dx = Math.round(e * this.SIZE);
@@ -293,7 +295,8 @@ export class LapseRenderer {
    *
    * Le sens compte : le glissement horizontal dit « on change de chose
    * affichée », le vertical dit « c'est la suite de la même chose ». Les
-   * confondre rendrait un changement de lapse indiscernable d'un tour de cycle.
+   * confondre rendrait un changement de format indiscernable d'un tour de
+   * cycle.
    */
   private cycle(u: Unit[], t: number): void {
     const per = 2.0;

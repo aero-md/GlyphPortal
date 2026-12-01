@@ -25,7 +25,22 @@
   /* Alt Clock : sa boucle est un diaporama des trois styles, trois secondes
      chacun. 0,1 tombe dans le premier, l'Élégant, qui est le style d'origine ;
      0,94 aurait pris le dernier. */
-  const POSTER: Partial<Record<Slug, number>> = { sonoglyph: 0.3, altclock: 0.1 };
+  /* Float : sa boucle a pris les deux modes du G-Meter à la suite le
+     19.11.2026, et passe de 11 à 31 secondes sur le (3). 0,94 tomberait
+     désormais sur les pics ; ce calcul garde l'instant d'avant, 10,34 s, en
+     fin de tour de boussole — la carte `og/float.png` déjà capturée reste
+     donc juste, et le restera si on la refait. */
+  /* GlyphSlot : sa boucle a pris un lancer de roulette à la suite des deux
+     tours de machine le 26.11.2026, et passe de 12,68 à 21,6 s, avec 0,5 s de
+     repos en tête. 0,94 tomberait sur le numéro de la roulette ; ce calcul
+     garde l'instant d'avant, dans le tour gagnant — la carte `og/glyphslot.png`
+     déjà capturée reste juste. */
+  const POSTER: Partial<Record<Slug, number>> = {
+    sonoglyph: 0.3,
+    altclock: 0.1,
+    float: (0.94 * 11) / 31,
+    glyphslot: (0.5 + 0.94 * 12.68) / 21.6,
+  };
 
   /* `preview` est un objet `{ phone3, phone4apro? }` depuis que les toys portent
      une boucle par appareil — la carte prend celle du (3), la matrice d'origine.
