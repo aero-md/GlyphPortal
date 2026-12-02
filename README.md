@@ -112,6 +112,21 @@ sont du canvas — leur contenu n'existe qu'une fois la boucle d'affichage lanc�
 Les URL gardent leur **barre finale** (`trailingSlash` dans `+layout.ts`) : le
 pré-rendu écrit `glyphcast/index.html` et non `glyphcast.html`.
 
+Un toy à plusieurs modes — ceux que fait tourner l'appui long — s'ouvre sur l'un
+d'eux par `?mode=` : `/glyphslot/?mode=blackjack`. La barre d'adresse suit le
+mode affiché, le lien copié rouvre donc le toy là où on l'a laissé. Les noms
+sont dans `$lib/modeParam.ts` et en tête de chaque page :
+
+| Toy         | `?mode=`                                    |
+| ----------- | ------------------------------------------- |
+| Glyphslot   | `slot` · `roulette` · `blackjack`           |
+| Sonoglyph   | `needle` · `spectrum` · `wave`              |
+| Float       | `level` · `compass` · `live` · `peaks`      |
+| Just a dice | `d6` · `d10` · `d12` · `d20`                |
+
+Le premier de chaque ligne est le mode d'ouverture, il ne s'écrit pas.
+`/gforce/` redirige sur `/float/?mode=live`.
+
 ## Déploiement
 
 ```powershell

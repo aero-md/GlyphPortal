@@ -1,6 +1,7 @@
 <script lang="ts">
   import { DEFAULT_DEVICE, frameOf, resolveDevice, type Device, type Frame } from "$lib";
   import { offFrame, onFrame } from "$lib/matrix/frames";
+  import { modeParam } from "$lib/modeParam";
   import type { Dict } from "$lib/i18n";
   import { _, json } from "svelte-i18n";
   import Card from "$lib/ui/Card.svelte";
@@ -39,7 +40,9 @@
      séparés, ils partagent maintenant la même mesure et l'appui long les fait
      tourner l'un dans l'autre — il n'y a plus de style à choisir à part. */
   type Toy = SonoToy;
-  let toy = $state<Toy>("aiguille");
+  /** `?mode=spectrum`, `?mode=wave` : les noms des clés `toys.*`, pas les identifiants. */
+  const MODE = modeParam<Toy>({ spectrum: "spectre", needle: "aiguille", wave: "onde" }, "aiguille");
+  let toy = $state<Toy>(MODE.read());
   let mode = $state<PreviewMode>("phone");
 
   /* --- ce qui alimente la mesure --- */
@@ -155,6 +158,7 @@
   /** L'appui long, tel que le système l'enverrait au toy affiché : le mode suivant. */
   function longPress() {
     toy = ORDER[(ORDER.indexOf(toy) + 1) % ORDER.length];
+    MODE.write(toy);
     flash(() => $_("sonoglyph.notice.mode", { values: { name: $_(`sonoglyph.toys.${toyKey(toy)}`) } }));
   }
 
@@ -213,6 +217,7 @@
           { v: "aiguille" as Toy, t: $_("sonoglyph.toys.needle") },
           { v: "onde" as Toy, t: $_("sonoglyph.toys.wave") },
         ]}
+        onchange={MODE.write}
       />
     </Card>
 

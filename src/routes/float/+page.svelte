@@ -1,6 +1,7 @@
 <script lang="ts">
   import { DEFAULT_DEVICE, frameOf, resolveDevice, type Device, type Frame } from "$lib";
   import { offFrame, onFrame } from "$lib/matrix/frames";
+  import { modeParam } from "$lib/modeParam";
   import { _ } from "svelte-i18n";
   import Card from "$lib/ui/Card.svelte";
   import PreviewPane from "$lib/matrix/PreviewPane.svelte";
@@ -53,7 +54,13 @@
      plomb sans réglage de portée reste un fil à plomb. `engine.range` garde
      donc sa valeur par défaut (`DEFAULT_RANGE`, 15°) pour toute la vie de la
      page — plus de carte "02" ni de sélecteur pour la changer. */
-  let mode = $state<PlumbMode>("niveau");
+  /* `?mode=compass`, `?mode=live`… : les libellés anglais de `float.modes`.
+     `/gforce/` redirige sur `?mode=live`, la première face du G-Meter. */
+  const MODE = modeParam<PlumbMode>(
+    { level: "niveau", compass: "boussole", live: "vif", peaks: "pics" },
+    "niveau",
+  );
+  let mode = $state<PlumbMode>(MODE.read());
 
   /* Le pavé donne une pose et non une poussée : relâcher ne le ramène pas au
      centre, comme un téléphone qu'on continue de tenir penché. Le bord du
@@ -126,6 +133,7 @@
      pics, eux, restent. */
   function setMode(next: PlumbMode): void {
     mode = next;
+    MODE.write(next);
     if (!isGForceMode(next)) {
       gforce.release();
       pushX = 0;

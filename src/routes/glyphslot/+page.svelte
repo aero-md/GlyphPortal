@@ -1,6 +1,7 @@
 <script lang="ts">
   import { DEFAULT_DEVICE, frameOf, type Frame } from "$lib";
   import { offFrame, onFrame } from "$lib/matrix/frames";
+  import { modeParam } from "$lib/modeParam";
   import { Shaker, type ShakeStatus } from "$lib/motion/shake";
   import { onMount } from "svelte";
   import { _ } from "svelte-i18n";
@@ -68,7 +69,9 @@
   /** Le jeu à l'écran. L'appui long passe au suivant, dans cet ordre, comme sur le toy. */
   type Game = "slot" | "roulette" | "blackjack";
   const GAMES: Game[] = ["slot", "roulette", "blackjack"];
-  let game = $state<Game>("slot");
+  /** `?mode=roulette`, `?mode=blackjack` : un lien qui ouvre sur un autre jeu. */
+  const MODE = modeParam<Game>({ slot: "slot", roulette: "roulette", blackjack: "blackjack" }, "slot");
+  let game = $state<Game>(MODE.read());
 
   /* Le message éphémère est gardé sous forme de **fonction**, pas de texte.
      Un texte y serait figé dans la langue qui avait cours à l'instant où il a
@@ -329,6 +332,7 @@
       rFrom = null;
     }
     game = target;
+    MODE.write(target);
     const picked = target;
     flash(() => $_(`glyphslot.games.${picked}`));
   }

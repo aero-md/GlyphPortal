@@ -8,6 +8,7 @@
     type Frame,
   } from "$lib";
   import { offFrame, onFrame } from "$lib/matrix/frames";
+  import { modeParam } from "$lib/modeParam";
   import type { Dict } from "$lib/i18n";
   import { _, number } from "svelte-i18n";
   import Card from "$lib/ui/Card.svelte";
@@ -75,7 +76,11 @@
 
      `die` est la seule exception : il change au geste, pas à l'image, et le rack
      comme le sélecteur de la préview doivent le voir. */
-  let die = $state<Die>(DEFAULT_DIE);
+  /* `?mode=d20` : le solide est le « mode » de ce toy, celui que l'appui long
+     fait tourner. Pas de pose à recaler ici : l'`$effect` d'appareil plus bas
+     repose le dé choisi dès le montage. */
+  const MODE = modeParam<DieId>(Object.fromEntries(DICE.map((d) => [d.id, d.id])), DEFAULT_DIE.id);
+  let die = $state<Die>(dieById(MODE.read()));
 
   /**
    * Le solide qui pilote la cinématique — orientation, jet, caméra.
@@ -165,6 +170,7 @@
     }
     if (id === die.id) return;
     die = dieById(id);
+    MODE.write(id);
     rest = restQuat(kin(), kin().faces, 0);
     hasResult = false;
     const picked = die.id;
